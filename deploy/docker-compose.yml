@@ -34,6 +34,7 @@ x-app-otel: &app-otel
   OTEL_RESOURCE_ATTRIBUTES: deployment.environment=producao
   OTEL_METRIC_EXPORT_INTERVAL: "15000"
   OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
   TZ: America/Sao_Paulo
 
 networks:

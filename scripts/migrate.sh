@@ -11,7 +11,9 @@ dir_of() { case "$1" in condoadmin) echo condoadmin/sql;; crm) echo crm/sql;; an
   *) echo "banco desconhecido: $1" >&2; exit 2;; esac; }
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 COMPOSE="docker compose -f deploy/docker-compose.yml --env-file deploy/.env"
-PSQL="$COMPOSE exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -qAt"
+# MIGRATE_PSQL permite rodar fora do Compose (dev/CI), ex.:
+#   MIGRATE_PSQL="psql -h localhost -p 54329 -U postgres" scripts/migrate.sh
+PSQL="${MIGRATE_PSQL:-$COMPOSE exec -T postgres psql -U postgres} -v ON_ERROR_STOP=1 -qAt"
 
 migrate_db() {
   local db="$1" dir; dir="$(dir_of "$1")"

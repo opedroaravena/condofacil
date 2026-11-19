@@ -2,8 +2,8 @@
 # Tópicos do CondoFácil. 1 nó → replication-factor 1. Partições: 3 nos tópicos de
 # domínio (key = id do agregado garante ordem por chamado/reserva), 1 no resto.
 set -euo pipefail
-BS=kafka:9092
-K=/opt/kafka/bin/kafka-topics.sh
+BS="${BOOTSTRAP:-kafka:9092}"
+K="${KAFKA_TOPICS:-/opt/kafka/bin/kafka-topics.sh}"
 
 create() {  # nome partições retenção_ms
   $K --bootstrap-server "$BS" --create --if-not-exists --topic "$1" \
