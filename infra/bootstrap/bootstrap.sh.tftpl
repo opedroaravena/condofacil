@@ -1,0 +1,135 @@
+#!/bin/bash
+# =============================================================================
+# Bootstrap da instância CondoFácil (user_data, roda como root no 1º boot).
+# Template do OpenTofu: interpolações com chaves são do TF; variáveis do bash
+# usam a forma sem chaves ($VAR) ou são escapadas com cifrão duplo.
+# Idempotente: pode ser re-executado com `sudo bash /var/lib/cloud/instance/user-data.txt`.
+# =============================================================================
+set -euo pipefail
+exec > >(tee -a /var/log/condofacil-bootstrap.log) 2>&1
+echo "=== bootstrap iniciado em $(date -Is) ==="
+
+PROJECT="${project}"
+REGION="${region}"
+APP_DIR="/opt/condofacil"
+export AWS_DEFAULT_REGION="$REGION"
+
+# --- 1. Sistema: fuso, swap, kernel ------------------------------------------
+timedatectl set-timezone America/Sao_Paulo
+
+# 2 GiB de swap: rede de segurança para picos (build de imagem, WeasyPrint).
+if ! swapon --show | grep -q /swapfile; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+cat > /etc/sysctl.d/90-condofacil.conf <<'EOF'
+vm.swappiness = 10
+vm.vfs_cache_pressure = 50
+EOF
+sysctl --system >/dev/null
+
+# --- 2. Pacotes e Docker (repositório oficial) -------------------------------
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y ca-certificates curl git gnupg unzip jq cron
+install -m 0755 -d /etc/apt/keyrings
+if [ ! -f /etc/apt/keyrings/docker.asc ]; then
+  curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  chmod a+r /etc/apt/keyrings/docker.asc
+fi
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Rotação de logs do Docker (os logs "de verdade" vão para o Loki via OTel)
+cat > /etc/docker/daemon.json <<'EOF'
+{ "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+EOF
+systemctl enable --now docker
+systemctl restart docker
+usermod -aG docker ubuntu || true
+
+# AWS CLI v2 (não existe mais no apt do Ubuntu 24.04)
+if ! command -v aws >/dev/null; then
+  case "$(uname -m)" in aarch64) AWSARCH=aarch64 ;; *) AWSARCH=x86_64 ;; esac
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$AWSARCH.zip" -o /tmp/awscliv2.zip
+  unzip -q -o /tmp/awscliv2.zip -d /tmp && /tmp/aws/install --update && rm -rf /tmp/aws /tmp/awscliv2.zip
+fi
+
+# --- 3. Código ---------------------------------------------------------------
+if [ ! -d "$APP_DIR/.git" ]; then
+  git clone --branch "${repo_ref}" "${repo_url}" "$APP_DIR"
+else
+  git -C "$APP_DIR" fetch --tags origin && git -C "$APP_DIR" checkout "${repo_ref}" && git -C "$APP_DIR" pull --ff-only || true
+fi
+chown -R ubuntu:ubuntu "$APP_DIR"
+
+# --- 4. Segredos: SSM Parameter Store (gera no 1º boot, reaproveita depois) ---
+secret() {  # secret <nome> <gerador>
+  local name="/$PROJECT/app/$1" value
+  if value=$(aws ssm get-parameter --name "$name" --with-decryption --query Parameter.Value --output text 2>/dev/null); then
+    echo "$value"
+  else
+    value=$(eval "$2")
+    aws ssm put-parameter --name "$name" --type SecureString --value "$value" >/dev/null
+    echo "$value"
+  fi
+}
+PW='openssl rand -base64 48 | tr -dc A-Za-z0-9 | head -c 32'
+FERNET='openssl rand -base64 32 | tr "+/" "-_"'
+
+ENV_FILE="$APP_DIR/deploy/.env"
+# Preserva os profiles ativados manualmente (etapas já implantadas)
+PREV_PROFILES="$(grep -s '^COMPOSE_PROFILES=' "$ENV_FILE" | cut -d= -f2- || true)"
+umask 077
+cat > "$ENV_FILE" <<EOF
+# Gerado pelo bootstrap em $(date -Is). Segredos em SSM /$PROJECT/app/*.
+BASE_DOMAIN=${base_domain}
+ACME_EMAIL=${acme_email}
+COMPOSE_PROFILES=$PREV_PROFILES
+POSTGRES_PASSWORD=$(secret postgres_password "$PW")
+CONDOADMIN_DB_PASSWORD=$(secret condoadmin_db_password "$PW")
+CRM_DB_PASSWORD=$(secret crm_db_password "$PW")
+RELAY_DB_PASSWORD=$(secret relay_db_password "$PW")
+ANALYTICS_DB_PASSWORD=$(secret analytics_db_password "$PW")
+GRAFANA_DB_PASSWORD=$(secret grafana_db_password "$PW")
+GRAFANA_ADMIN_PASSWORD=$(secret grafana_admin_password "$PW")
+OTEL_DB_PASSWORD=$(secret otel_db_password "$PW")
+CONDOADMIN_SECRET_KEY=$(secret condoadmin_secret_key "openssl rand -base64 64 | tr -dc A-Za-z0-9 | head -c 64")
+CONDOADMIN_TOTP_KEY=$(secret condoadmin_totp_key "$FERNET")
+CRM_SECRET_KEY=$(secret crm_secret_key "openssl rand -base64 64 | tr -dc A-Za-z0-9 | head -c 64")
+EOF
+chown ubuntu:ubuntu "$ENV_FILE"
+umask 022
+
+# --- 5. DNS dinâmico (DuckDNS) -----------------------------------------------
+%{ if use_duckdns ~}
+DUCK_TOKEN=$(aws ssm get-parameter --name "/$PROJECT/infra/duckdns_token" --with-decryption --query Parameter.Value --output text)
+DUCK_SUB="$(echo "${base_domain}" | sed 's/\.duckdns\.org$//')"
+cat > /usr/local/bin/duckdns-update <<EOF
+#!/bin/sh
+curl -fsS "https://www.duckdns.org/update?domains=$DUCK_SUB&token=$DUCK_TOKEN&ip=" -o /var/log/duckdns.last
+EOF
+chmod 700 /usr/local/bin/duckdns-update
+/usr/local/bin/duckdns-update || true
+echo "*/10 * * * * root /usr/local/bin/duckdns-update" > /etc/cron.d/condofacil-duckdns
+%{ endif ~}
+
+# --- 6. Backup diário do Postgres → S3 ---------------------------------------
+cat > /etc/cron.d/condofacil-backup <<EOF
+SHELL=/bin/bash
+BACKUP_BUCKET=${bucket}
+AWS_DEFAULT_REGION=$REGION
+15 3 * * * root $APP_DIR/infra/bootstrap/backup-postgres.sh >> /var/log/condofacil-backup.log 2>&1
+EOF
+chmod 644 /etc/cron.d/condofacil-backup
+systemctl enable --now cron
+
+# --- 7. Subir os serviços ----------------------------------------------------
+sudo -u ubuntu -H bash -c "cd $APP_DIR && ./scripts/deploy.sh"
+
+echo "=== bootstrap concluído em $(date -Is) ==="

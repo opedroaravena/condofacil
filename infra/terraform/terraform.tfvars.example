@@ -1,0 +1,16 @@
+# Copie para terraform.tfvars (que está no .gitignore) e ajuste.
+aws_region    = "us-east-1"
+instance_type = "t4g.small"
+
+repo_url = "https://github.com/SEU-USUARIO/condofacil.git"
+repo_ref = "main"
+
+base_domain   = "condofacil-demo.duckdns.org"  # crie em https://www.duckdns.org
+duckdns_token = "00000000-0000-0000-0000-000000000000"
+# route53_zone_id = "Z0123456789ABCDEF"        # alternativa ao DuckDNS
+
+acme_email = "voce@exemplo.com"
+
+# SSH opcional (sem isso, use `aws ssm start-session`)
+# admin_cidrs    = ["200.100.50.25/32"]
+# ssh_public_key = "ssh-ed25519 AAAA... voce@laptop"

@@ -1,0 +1,28 @@
+# Tempo monolítico, storage local, retenção 72h. Sem metrics-generator (memória):
+# latência por endpoint vem das métricas HTTP das próprias apps (Prometheus).
+server:
+  http_listen_port: 3200
+  log_level: warn
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc: { endpoint: 0.0.0.0:4317 }
+
+ingester:
+  max_block_duration: 5m
+  trace_idle_period: 10s
+
+compactor:
+  compaction:
+    block_retention: 72h
+
+storage:
+  trace:
+    backend: local
+    wal: { path: /var/tempo/wal }
+    local: { path: /var/tempo/blocks }
+
+usage_report:
+  reporting_enabled: false

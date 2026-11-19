@@ -1,0 +1,50 @@
+{
+	email {$ACME_EMAIL}
+	# Admin API só no loopback do container (nunca na rede do Docker)
+	admin localhost:2019
+	servers {
+		metrics
+	}
+}
+
+(padrao) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+	handle_errors 502 503 504 {
+		respond "Sistema temporariamente indisponível. Tente novamente em instantes." {err.status_code}
+	}
+}
+
+admin.{$BASE_DOMAIN} {
+	import padrao
+	header X-Frame-Options "DENY"
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy condoadmin:8000
+}
+
+crm.{$BASE_DOMAIN} {
+	import padrao
+	header X-Frame-Options "DENY"
+	reverse_proxy crm:8000
+}
+
+grafana.{$BASE_DOMAIN} {
+	import padrao
+	reverse_proxy grafana:3000
+}
+
+# Métricas do Caddy para o Prometheus, só na rede interna (porta não publicada)
+:9180 {
+	metrics /metrics
+}

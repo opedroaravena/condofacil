@@ -1,0 +1,93 @@
+# OpenTelemetry Collector (contrib 0.111) — ponto único de telemetria.
+#   apps (OTLP) ──► traces  → Tempo  + Kafka otel.traces
+#                ├► logs    → Loki   + Kafka otel.logs
+#                └► métricas → /metrics :8889 (Prometheus faz scrape)
+#   + métricas de host, containers e Postgres coletadas aqui mesmo.
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+      http: { endpoint: 0.0.0.0:4318 }
+
+  hostmetrics:
+    root_path: /hostfs
+    collection_interval: 30s
+    scrapers:
+      cpu: {}
+      load: {}
+      memory: {}
+      paging: {}
+      filesystem:
+        include_mount_points: { match_type: strict, mount_points: ["/"] }
+      network: {}
+
+  docker_stats:
+    endpoint: tcp://docker-proxy:2375
+    collection_interval: 30s
+    timeout: 10s
+
+  postgresql:
+    endpoint: postgres:5432
+    transport: tcp
+    username: otel_monitor
+    password: ${env:OTEL_DB_PASSWORD}
+    databases: [condoadmin, crm, analytics]
+    collection_interval: 30s
+    tls: { insecure: true }
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 100
+    spike_limit_mib: 25
+  batch:
+    send_batch_size: 512
+    timeout: 5s
+  resource/ambiente:
+    attributes:
+      - { key: deployment.environment, value: producao, action: upsert }
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion: { enabled: true }
+    enable_open_metrics: true
+  kafka/traces:
+    brokers: [kafka:9092]
+    protocol_version: 3.7.0
+    topic: otel.traces
+    encoding: otlp_json
+    producer: { compression: zstd }
+  kafka/logs:
+    brokers: [kafka:9092]
+    protocol_version: 3.7.0
+    topic: otel.logs
+    encoding: otlp_json
+    producer: { compression: zstd }
+
+extensions:
+  health_check: { endpoint: 0.0.0.0:13133 }
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs: { level: warn }
+    metrics: { address: 0.0.0.0:8888, level: normal }
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/ambiente, batch]
+      exporters: [otlp/tempo, kafka/traces]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/ambiente, batch]
+      exporters: [otlphttp/loki, kafka/logs]
+    metrics:
+      receivers: [otlp, hostmetrics, docker_stats, postgresql]
+      processors: [memory_limiter, resource/ambiente, batch]
+      exporters: [prometheus]
