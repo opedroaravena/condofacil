@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Chamado {{ ch.protocolo }}{% endblock %}
+{% block conteudo %}
+<h1>Chamado <span class="mono">{{ ch.protocolo }}</span> · <span class="status {{ ch.status }}">{{ ch.status|status_chamado }}</span></h1>
+<table class="grade ficha">
+  <tr><th>Condomínio</th><td>{{ ch.condominio }}</td></tr>
+  <tr><th>Unidade</th><td>{{ ch.unidade.descricao|default:"Área comum" }}{% if ch.local_descricao %} · {{ ch.local_descricao }}{% endif %}</td></tr>
+  {% if usuario.perfil != 'prestador' %}<tr><th>Solicitante</th><td>{% if ch.morador %}<a href="{% url 'cadastro:ficha' ch.morador_id %}">{{ ch.morador }}</a>{% else %}—{% endif %}</td></tr>{% endif %}
+  <tr><th>Categoria</th><td>{{ ch.subcategoria.categoria }} › {{ ch.subcategoria }}</td></tr>
+  <tr><th>Prioridade</th><td>{{ ch.prioridade }}</td></tr>
+  <tr><th>Canal</th><td>{{ ch.canal_origem }}</td></tr>
+  <tr><th>Prestador</th><td>{{ ch.prestador|default:"—" }}</td></tr>
+  <tr><th>Aberto</th><td>{{ ch.criado_em|date:"d/m/Y H:i" }} por {{ ch.aberto_por.login }}</td></tr>
+  <tr><th>Prazo (SLA)</th><td>{{ ch.prazo_sla|date:"d/m/Y H:i" }}{% if ch.sla_estourado %} <span class="sla-estourado">SLA estourado</span>{% endif %}</td></tr>
+  {% if ch.resolvido_em %}<tr><th>Resolvido</th><td>{{ ch.resolvido_em|date:"d/m/Y H:i" }}</td></tr>{% endif %}
+  <tr><th>Descrição</th><td>{{ ch.descricao|linebreaksbr }}</td></tr>
+</table>
+<h2>Ações</h2>
+<div class="transicoes">
+{% for b in botoes %}
+<form method="post" action="{% url 'chamados:transicao' ch.id %}">{% csrf_token %}
+  <input type="hidden" name="de" value="{{ ch.status }}"><input type="hidden" name="para" value="{{ b.para }}">
+  {% if b.para == 'atribuido' %}
+  <div class="campo obrigatorio"><label for="prest_{{ forloop.counter }}">Prestador</label>
+  <select id="prest_{{ forloop.counter }}" name="prestador_id" required><option value="">— selecione —</option>
+  {% for p in prestadores %}<option value="{{ p.id }}"{% if p.id == ch.prestador_id %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+  {% endif %}
+  <div class="campo{% if b.exige_comentario %} obrigatorio{% endif %}"><label for="com_{{ forloop.counter }}">Comentário{% if not b.exige_comentario %} (opcional){% endif %}</label>
+  <textarea id="com_{{ forloop.counter }}" name="comentario" rows="2" cols="30"{% if b.exige_comentario %} required{% endif %}></textarea></div>
+  <button type="submit"{% if b.para == 'cancelado' %} class="perigo"{% endif %}>Mover para “{{ b.nome }}”</button>
+</form>
+{% empty %}<p>Nenhuma ação disponível para o seu perfil neste status.</p>{% endfor %}
+</div>
+<h2>Histórico</h2>
+<table class="grade">
+  <thead><tr><th>Quando</th><th>De</th><th>Para</th><th>Usuário</th><th>Comentário</th></tr></thead>
+  <tbody>{% for h in historico %}<tr><td>{{ h.criado_em|date:"d/m/Y H:i" }}</td><td>{{ h.status_anterior|status_chamado|default:"—" }}</td><td>{{ h.status_novo|status_chamado }}</td><td>{{ h.usuario.login }}</td><td>{{ h.comentario|default:""|linebreaksbr }}</td></tr>
+  {% empty %}<tr><td colspan="5">Sem histórico.</td></tr>{% endfor %}</tbody>
+</table>
+{% if ch.status != 'fechado' and ch.status != 'cancelado' %}
+<form method="post" action="{% url 'chamados:comentar' ch.id %}" class="nao-imprimir">{% csrf_token %}
+  <div class="campo"><label for="novo_com">Adicionar comentário (sem mudar o status)</label><textarea id="novo_com" name="comentario" rows="2"></textarea></div>
+  <button type="submit">Comentar</button>
+</form>
+{% endif %}
+<p><a href="{% url 'chamados:lista' %}">« Lista de chamados</a></p>
+{% endblock %}

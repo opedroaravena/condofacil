@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="cartao login">
+  <h1>Entrar</h1>
+  <p class="sutil">Acesso restrito a atendentes da CondoFácil.</p>
+  {% if erro %}<div class="alerta erro" role="alert">{{ erro }}</div>{% endif %}
+  <form method="post" action="/login" autocomplete="on">
+    <input type="hidden" name="csrf_login" value="{{ csrf_login }}">
+    <label>Login <input name="login" value="{{ login }}" required autofocus autocomplete="username" maxlength="30"></label>
+    <label>Senha <input name="senha" type="password" required autocomplete="current-password" maxlength="256"></label>
+    <button class="botao primario" type="submit">Entrar</button>
+  </form>
+</section>
+{% endblock %}

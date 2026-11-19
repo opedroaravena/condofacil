@@ -1,0 +1,7 @@
+# Senhas geradas pelo seed (modo 600). Nunca versionar.
+.credenciais
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/

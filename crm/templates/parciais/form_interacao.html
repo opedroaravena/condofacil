@@ -1,0 +1,57 @@
+<section class="cartao formulario" id="form-interacao">
+  <div class="cabecalho-cartao">
+    <h2>{% if morador %}Nova interação · {{ morador.nome }}{% else %}Contato não identificado{% endif %}</h2>
+    <button class="botao fantasma pequeno" type="button" hx-get="/parciais/vazio" hx-target="#painel-form">Fechar</button>
+  </div>
+  {% if erros %}
+  <div class="alerta erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  <form hx-post="/interacoes" hx-target="#form-interacao" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+    <input type="hidden" name="abertura" value="{{ abertura }}">
+    <input type="hidden" name="csrf_token" value="{{ sessao.csrf }}">
+    <div class="grade">
+      <label>Canal
+        <select name="canal">
+          {% for v, rot in canais %}<option value="{{ v }}" {% if (valores.canal or canal) == v %}selected{% endif %}>{{ rot }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Contato (telefone ou e-mail)
+        <input name="contato_valor" value="{{ valores.contato_valor or contato }}" required maxlength="120">
+      </label>
+      <label>Direção
+        <select name="direcao">
+          <option value="entrada" {% if valores.direcao != 'saida' %}selected{% endif %}>Entrada (morador ligou)</option>
+          <option value="saida" {% if valores.direcao == 'saida' %}selected{% endif %}>Saída (retorno da administradora)</option>
+        </select>
+      </label>
+      <label>Motivo
+        <select name="motivo_codigo" required>
+          <option value="">Selecione…</option>
+          {% for m in motivos %}
+            <option value="{{ m.codigo }}" {% if valores.motivo_codigo == m.codigo %}selected{% endif %}>{{ m.grupo }} · {{ m.descricao }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Resultado
+        <select name="resultado" required>
+          {% for v, rot in resultados %}<option value="{{ v }}" {% if valores.resultado == v %}selected{% endif %}>{{ rot }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Referência no CondoAdmin <span class="sutil">(opcional; obrigatória se encaminhado)</span>
+        <input name="referencia_externa" value="{{ valores.referencia_externa or '' }}" placeholder="CH-2026-004812"
+               pattern="(CH|RS|SV)-[0-9]{4}-[0-9]{6}" maxlength="20" class="mono">
+      </label>
+    </div>
+    <label>Resumo
+      <textarea name="resumo" rows="4" minlength="10" maxlength="4000" required>{{ valores.resumo or '' }}</textarea>
+    </label>
+    {% if contato_novo %}
+    <label class="check"><input type="checkbox" name="salvar_contato" value="1" {% if valores.salvar_contato %}checked{% endif %}>
+      Adicionar este contato ao cadastro do morador</label>
+    {% endif %}
+    <div class="acoes">
+      <button class="botao primario" type="submit">Registrar</button>
+      <span class="sutil">O horário de início foi registrado quando este formulário abriu.</span>
+    </div>
+  </form>
+</section>

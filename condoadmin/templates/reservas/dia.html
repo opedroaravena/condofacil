@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}{{ espaco }} · {{ dia|date:"d/m/Y" }}{% endblock %}
+{% block conteudo %}
+<h1>{{ espaco }} · {{ dia|date:"l, d/m/Y" }}</h1>
+<p>Funcionamento {{ espaco.horario_abertura|time:"H:i" }}–{{ espaco.horario_fechamento|time:"H:i" }} · duração máx. {{ espaco.duracao_max_horas }} h · antecedência {{ espaco.antecedencia_min_horas }} h a {{ espaco.antecedencia_max_dias }} dias · capacidade {{ espaco.capacidade }}{% if espaco.taxa_reserva %} · taxa {{ espaco.taxa_reserva|brl }}{% endif %}</p>
+<h2>Reservas do dia</h2>
+<table class="grade">
+  <thead><tr><th>Horário</th><th>Protocolo</th><th>Unidade</th><th>Morador</th><th>Status</th></tr></thead>
+  <tbody>{% for r in reservas %}<tr><td>{{ r.inicio|time:"H:i" }}–{{ r.fim|time:"H:i" }}</td><td><a href="{% url 'reservas:detalhe' r.id %}">{{ r.protocolo }}</a></td><td>{{ r.unidade.descricao }}</td><td>{{ r.morador }}</td><td>{{ r.status }}</td></tr>
+  {% empty %}<tr><td colspan="5">Nenhuma reserva neste dia.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Lista de espera</h2>
+<table class="grade">
+  <thead><tr><th>Posição</th><th>Horário</th><th>Unidade</th><th>Morador</th><th>Desde</th><th></th></tr></thead>
+  <tbody>{% for le in fila %}<tr><td>{{ forloop.counter }}º</td><td>{{ le.inicio|time:"H:i" }}–{{ le.fim|time:"H:i" }}</td><td>{{ le.unidade.descricao }}</td><td>{{ le.morador }}</td><td>{{ le.criado_em|date:"d/m H:i" }}</td>
+    <td><form method="post" action="{% url 'reservas:cancelar_espera' le.id %}">{% csrf_token %}<button type="submit" class="perigo">Retirar</button></form></td></tr>
+  {% empty %}<tr><td colspan="6">Ninguém aguardando.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Nova reserva</h2>
+{% if erros_regra %}<div class="alerta erro" role="alert">Reserva não permitida:<ul>{% for e in erros_regra %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if ocupado %}<div class="alerta erro" role="alert">Horário já reservado. Deseja entrar na lista de espera? Se a reserva atual for cancelada, a primeira unidade da fila é promovida automaticamente.</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+<fieldset><legend>Dados da reserva</legend>
+  {% campo form.vinculo %}
+  <div class="linha">{% campo form.inicio %}{% campo form.fim %}{% campo form.convidados %}</div>
+  <div class="acoes">
+  {% if ocupado %}
+    <button type="submit" name="acao" value="lista_espera" class="primario">Entrar na lista de espera</button>
+    <a class="botao" href="{% url 'reservas:dia' espaco.id dia|date:'Y-m-d' %}">Escolher outro horário</a>
+  {% else %}
+    <button type="submit" name="acao" value="reservar" class="primario">Reservar</button>
+  {% endif %}
+  </div>
+</fieldset>
+</form>
+<p><a href="{% url 'reservas:calendario' espaco.id %}?mes={{ dia|date:'Y-m' }}">« Calendário</a></p>
+{% endblock %}

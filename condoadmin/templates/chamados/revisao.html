@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Revisar chamado{% endblock %}
+{% block conteudo %}
+<h1>Abrir chamado · etapa 2 de 2: revisão</h1>
+<div class="alerta info" role="status">Confira os dados. O chamado só é registrado (e o protocolo gerado) depois de confirmar.</div>
+<table class="grade ficha">
+  <tr><th>Condomínio</th><td>{{ d.condominio }}</td></tr>
+  <tr><th>Unidade</th><td>{{ d.unidade.descricao|default:"Área comum" }}</td></tr>
+  <tr><th>Solicitante</th><td>{{ d.morador|default:"—" }}</td></tr>
+  <tr><th>Local</th><td>{{ d.local_descricao|default:"—" }}</td></tr>
+  <tr><th>Categoria</th><td>{{ d.categoria }} › {{ d.subcategoria }} (SLA {{ d.subcategoria.sla_horas }} h)</td></tr>
+  <tr><th>Prioridade</th><td>{{ d.prioridade }}</td></tr>
+  <tr><th>Canal</th><td>{{ d.canal_origem }}</td></tr>
+  <tr><th>Descrição</th><td>{{ d.descricao|linebreaksbr }}</td></tr>
+</table>
+<form method="post" action="{% url 'chamados:novo' %}">{% csrf_token %}
+  {% for f in form %}{{ f.as_hidden }}{% endfor %}
+  <input type="hidden" name="nonce" value="{{ nonce }}">
+  <div class="acoes">
+    <button type="submit" name="acao" value="confirmar" class="primario">Confirmar abertura</button>
+    <button type="submit" name="acao" value="editar">« Voltar e editar</button>
+  </div>
+</form>
+{% endblock %}

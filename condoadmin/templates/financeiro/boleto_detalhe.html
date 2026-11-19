@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Boleto {{ boleto.competencia|date:"m/Y" }}{% endblock %}
+{% block conteudo %}
+<h1>Boleto {{ boleto.competencia|date:"m/Y" }} · {{ boleto.unidade.condominio }} · {{ boleto.unidade.descricao }}</h1>
+<table class="grade ficha">
+  <tr><th>Nosso número</th><td class="mono">{{ boleto.nosso_numero }}</td></tr>
+  <tr><th>Vencimento</th><td>{{ boleto.vencimento|date:"d/m/Y" }}</td></tr>
+  <tr><th>Valor</th><td>{{ boleto.valor_original|brl }}</td></tr>
+  <tr><th>Situação</th><td><span class="status {{ boleto.status_exibicao }}">{{ boleto.status_exibicao }}</span></td></tr>
+  <tr><th>Linha digitável (original)</th><td class="mono">{{ boleto.linha_digitavel }}</td></tr>
+  {% if boleto.pago_em %}<tr><th>Pago em</th><td>{{ boleto.pago_em|date:"d/m/Y" }} · {{ boleto.valor_pago|brl }}</td></tr>{% endif %}
+</table>
+<h2>Composição</h2>
+<table class="grade" style="max-width:520px"><thead><tr><th>Item</th><th class="num">Valor</th></tr></thead>
+<tbody>{% for i in itens %}<tr><td>{{ i.descricao }}</td><td class="num">{{ i.valor|brl }}</td></tr>{% endfor %}
+<tr><th>Total</th><th class="num">{{ boleto.valor_original|brl }}</th></tr></tbody></table>
+{% if emitivel %}<p><a class="botao primario" href="{% url 'financeiro:segunda_via' boleto.id %}">Emitir 2ª via</a></p>{% endif %}
+<h2>2ª vias emitidas</h2>
+<table class="grade"><thead><tr><th>Protocolo</th><th>Emitida em</th><th>Por</th><th>Canal</th><th>Novo venc.</th><th class="num">Valor</th><th>Downloads</th><th>Link</th></tr></thead>
+<tbody>{% for e in emissoes %}<tr><td><a href="{% url 'financeiro:emissao' e.id %}">{{ e.protocolo }}</a></td><td>{{ e.emitido_em|date:"d/m/Y H:i" }}</td><td>{{ e.usuario.login }}</td><td>{{ e.canal }}</td><td>{{ e.vencimento_novo|date:"d/m/Y" }}</td><td class="num">{{ e.valor_atualizado|brl }}</td><td class="num">{{ e.downloads }}</td><td>{{ e.link_valido|yesno:"válido,expirado" }}</td></tr>
+{% empty %}<tr><td colspan="8">Nenhuma.</td></tr>{% endfor %}</tbody></table>
+<p><a href="{% url 'financeiro:boletos_unidade' boleto.unidade_id %}">« Boletos da unidade</a></p>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Relatório {{ condo.codigo }} {{ mes|date:"m/Y" }}{% endblock %}
+{% block conteudo %}
+<h1>Relatório mensal · {{ condo }} · {{ mes|date:"F/Y" }}</h1>
+<p class="nao-imprimir"><button type="button" onclick="window.print()">Imprimir</button>
+<a class="botao" href="?{{ querystring }}&amp;formato=pdf">Baixar PDF</a>
+<a class="botao" href="{% url 'relatorios:mensal' %}">Outro relatório</a></p>
+{% include "relatorios/_corpo.html" %}
+{% endblock %}

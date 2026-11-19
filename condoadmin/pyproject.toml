@@ -1,0 +1,39 @@
+[project]
+name = "condoadmin"
+version = "1.0.0"
+description = "CondoAdmin: ERP legado de operações da CondoFácil (Django, SSR)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "Django==5.2.19",
+    "psycopg[binary]==3.3.9",
+    "argon2-cffi==25.1.0",
+    "pyotp==2.12.1",
+    "segno==1.6.6",
+    "cryptography==50.0.2",
+    "weasyprint==70.0",
+    "whitenoise==6.12.0",
+    "gunicorn==27.0.1",
+    "opentelemetry-api==1.45.2",
+    "opentelemetry-sdk==1.45.2",
+    "opentelemetry-exporter-otlp-proto-grpc==1.45.2",
+    "opentelemetry-instrumentation-django==0.66b2",
+    "opentelemetry-instrumentation-psycopg==0.66b2",
+    "opentelemetry-instrumentation-logging==0.66b2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["condoadmin*", "contas*", "cadastro*", "financeiro*", "chamados*", "reservas*", "relatorios*"]
+
+[tool.setuptools.package-data]
+"*" = ["templates/**/*", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

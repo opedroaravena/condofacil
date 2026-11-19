@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório {{ condo.codigo }} {{ mes|date:"m/Y" }}</title>
+<style>
+@page { size: A4; margin: 14mm; @bottom-right { content: "página " counter(page) " de " counter(pages); font-size: 7pt; } }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.5pt; }
+h1 { font-size: 13pt; border-bottom: 0.5mm solid #000; } h2 { font-size: 10pt; background: #e4e4e4; padding: 1mm 2mm; margin-top: 6mm; }
+table { border-collapse: collapse; width: 100%; } th, td { border: 0.3mm solid #888; padding: 1mm 1.5mm; text-align: left; }
+th { background: #eee; } .num { text-align: right; } .ajuda { color: #555; font-size: 7pt; }
+</style></head><body>
+<h1>CondoFácil · Relatório mensal · {{ condo }} · {{ mes|date:"F/Y" }}</h1>
+{% include "relatorios/_corpo.html" %}
+</body></html>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Acesso{% endblock %}
+{% block conteudo %}
+<div class="caixa-login">
+<h1>Acesso ao sistema</h1>
+<form method="post" action="{% url 'contas:login' %}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% campo form.login %}
+  {% campo form.senha %}
+  <div class="acoes"><button type="submit" class="primario">Entrar</button></div>
+</form>
+<p class="ajuda">Após 5 tentativas incorretas o acesso fica bloqueado por 15 minutos.</p>
+</div>
+{% endblock %}

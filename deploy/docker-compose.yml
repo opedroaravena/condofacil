@@ -17,7 +17,7 @@
 #   grafana               192M     110M
 #   condoadmin  [etapa1]  224M     150M    gunicorn 2 workers (+ pico WeasyPrint)
 #   crm         [etapa5]  128M      85M    uvicorn 1 worker
-#   outbox-relay[etapa2]   64M      45M
+#   outbox-relay[etapa2]   80M      45M
 #   analytics-consumer[3]  96M      60M
 #
 # Profiles: a infraestrutura sobe sempre; as aplicações entram por etapa via
@@ -329,7 +329,9 @@ services:
     build: ../pipeline
     image: condofacil/pipeline:local
     command: ["python", "-m", "pipeline.relay"]
-    mem_limit: 64m
+    # Medido: 40 MB ocioso, ~61–66 MB de RSS no backfill (exportador OTLP gRPC custa ~10 MB)
+    mem_limit: 80m
+    stop_grace_period: 15s
     environment:
       <<: *app-otel
       OTEL_SERVICE_NAME: outbox-relay
@@ -349,6 +351,7 @@ services:
     image: condofacil/pipeline:local
     command: ["python", "-m", "pipeline.consumer"]
     mem_limit: 96m
+    stop_grace_period: 15s
     environment:
       <<: *app-otel
       OTEL_SERVICE_NAME: analytics-consumer
@@ -359,6 +362,25 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       kafka-init: { condition: service_completed_successfully }
+    networks: [backend]
+
+  # ---------------------------------------------------------------- jobs (sob demanda)
+  seed:
+    # make seed / make backfill — roda como superusuário (desliga triggers durante a carga)
+    profiles: [seed]
+    build: ../seed
+    image: condofacil/seed:local
+    mem_limit: 256m
+    environment:
+      TZ: America/Sao_Paulo
+      CONDOADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/condoadmin
+      CRM_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/crm
+      SEED_SENHA_PADRAO: ${SEED_SENHA_PADRAO:-}
+      SEED_CREDENCIAIS: /out/.credenciais
+    volumes:
+      - ../seed:/out
+    depends_on:
+      postgres: { condition: service_healthy }
     networks: [backend]
 
   # ---------------------------------------------------------------- debug (sob demanda)

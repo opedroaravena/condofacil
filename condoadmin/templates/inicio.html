@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<h1>Bem-vindo(a), {{ usuario.nome }}</h1>
+<table class="grade" style="max-width:640px">
+  <tr><th>Atividade</th><th>Onde</th></tr>
+  <tr><td>Localizar morador (telefone, CPF, unidade)</td><td><a href="{% url 'cadastro:buscar' %}">Moradores › Buscar</a></td></tr>
+  <tr><td>2ª via de boleto</td><td>Ficha do morador › Unidade › Boletos</td></tr>
+  <tr><td>Abrir chamado de manutenção</td><td><a href="{% url 'chamados:novo' %}">Abrir chamado</a></td></tr>
+  <tr><td>Acompanhar chamados</td><td><a href="{% url 'chamados:lista' %}?status=ativos">Chamados em andamento</a></td></tr>
+  <tr><td>Reservar espaço comum</td><td><a href="{% url 'reservas:inicio' %}">Reservas</a></td></tr>
+  {% if usuario.perfil == 'gestor' %}<tr><td>Relatório mensal do condomínio</td><td><a href="{% url 'relatorios:mensal' %}">Relatório mensal</a></td></tr>{% endif %}
+</table>
+{% endblock %}

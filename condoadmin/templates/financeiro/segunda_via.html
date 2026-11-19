@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}2ª via{% endblock %}
+{% block conteudo %}
+<h1>2ª via · {{ boleto.unidade.condominio }} · {{ boleto.unidade.descricao }} · competência {{ boleto.competencia|date:"m/Y" }}</h1>
+{% if confirmar %}
+<div class="alerta info" role="alert">Confira os valores e confirme a emissão.</div>
+{% endif %}
+<table class="grade" style="max-width:560px">
+  <tr><th>Valor original</th><td class="num">{{ sv.valor_original|brl }}</td></tr>
+  <tr><th>Vencimento original</th><td class="num">{{ sv.vencimento_original|date:"d/m/Y" }}</td></tr>
+  <tr><th>Novo vencimento</th><td class="num">{{ sv.vencimento_novo|date:"d/m/Y" }}</td></tr>
+  <tr><th>Dias de atraso</th><td class="num">{{ sv.dias_atraso }}</td></tr>
+  <tr><th>Multa ({{ boleto.unidade.condominio.multa_pct }}%)</th><td class="num">{{ sv.multa|brl }}</td></tr>
+  <tr><th>Juros ({{ boleto.unidade.condominio.juros_mes_pct }}% a.m. pro rata die)</th><td class="num">{{ sv.juros|brl }}</td></tr>
+  <tr><th>Valor atualizado</th><th class="num">{{ sv.valor_atualizado|brl }}</th></tr>
+</table>
+<form method="post" novalidate data-confirmar="modal-2via">{% csrf_token %}
+<fieldset><legend>Dados da emissão</legend>
+  {% if confirmar %}
+    <input type="hidden" name="canal" value="{{ form.cleaned_data.canal }}">
+    <input type="hidden" name="vencimento_novo" value="{{ form.cleaned_data.vencimento_novo|date:'Y-m-d' }}">
+    <input type="hidden" name="confirmado" value="True">
+    <p>Canal: <b>{{ form.cleaned_data.canal }}</b> · Novo vencimento: <b>{{ sv.vencimento_novo|date:"d/m/Y" }}</b></p>
+    <div class="acoes"><button type="submit" class="primario">Confirmar emissão</button>
+      <a class="botao" href="{% url 'financeiro:segunda_via' boleto.id %}">Cancelar</a></div>
+  {% else %}
+  <div class="linha">{% campo form.canal %}{% campo form.vencimento_novo %}</div>
+  {{ form.confirmado }}
+  <div class="acoes">
+    <button type="submit" name="acao" value="calcular" data-recarregar formnovalidate>Recalcular</button>
+    <button type="submit" class="primario">Emitir 2ª via</button>
+    <a class="botao" href="{% url 'financeiro:boleto' boleto.id %}">Voltar</a>
+  </div>
+  {% endif %}
+</fieldset>
+</form>
+<dialog id="modal-2via" aria-labelledby="modal-2via-titulo">
+  <h2 id="modal-2via-titulo">Confirmar emissão da 2ª via?</h2>
+  <p>Valor atualizado <b>{{ sv.valor_atualizado|brl }}</b> com vencimento em <b>{{ sv.vencimento_novo|date:"d/m/Y" }}</b>
+  (multa {{ sv.multa|brl }}, juros {{ sv.juros|brl }}).</p>
+  <p>Será gerado um protocolo SV- e um link válido por 72 horas.</p>
+  <div class="acoes"><button type="button" class="primario" data-ok>Confirmar</button><button type="button" data-cancelar>Cancelar</button></div>
+</dialog>
+{% endblock %}

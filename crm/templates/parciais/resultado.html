@@ -1,0 +1,66 @@
+{% if erro_busca %}
+  <div class="alerta erro" role="alert">{{ erro_busca }}</div>
+{% elif moradores %}
+  {% for m in moradores %}
+  <article class="cartao morador">
+    <div class="cabecalho-cartao">
+      <div>
+        <h2>{{ m.nome }}</h2>
+        <p class="sutil">
+          {% if m.ref_condoadmin %}CondoAdmin #{{ m.ref_condoadmin }}{% else %}Cadastro só no CRM{% endif %}
+          {% if m.cpf_mascarado %} · CPF {{ m.cpf_mascarado }}{% endif %}
+          {% if m.sincronizado_em %} · sincronizado em {{ m.sincronizado_em|dt }}{% endif %}
+        </p>
+      </div>
+      <button class="botao primario" hx-get="/interacoes/nova?morador_id={{ m.id }}&contato={{ normalizado }}&canal=telefone"
+              hx-target="#painel-form">Registrar interação</button>
+    </div>
+    <div class="grade">
+      <div>
+        <h3>Unidades</h3>
+        {% if m.unidades %}
+        <ul class="lista">
+          {% for u in m.unidades %}<li><span class="etiqueta">{{ u.condominio_codigo }}</span> {{ u.descricao }} <span class="sutil">· {{ u.vinculo }}</span></li>{% endfor %}
+        </ul>
+        {% else %}<p class="sutil">Sem unidades vinculadas.</p>{% endif %}
+      </div>
+      <div>
+        <h3>Canais</h3>
+        <ul class="lista">
+          {% for c in m.canais %}
+          <li>
+            <span class="etiqueta {{ c.tipo }}">{{ c.tipo }}</span>
+            {% if c.tipo == 'email' %}{{ c.valor }}{% else %}{{ c.valor|tel }}{% endif %}
+            {% if c.principal %}<span class="sutil">· principal</span>{% endif %}
+            {% if c.origem == 'atendimento' %}<span class="sutil">· informado no atendimento</span>{% endif %}
+          </li>
+          {% else %}<li class="sutil">Nenhum canal.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+    <h3>Linha do tempo</h3>
+    <ol class="linha-tempo" id="lt-{{ m.id }}"
+        hx-get="/moradores/{{ m.id }}/linha-do-tempo?pagina=1" hx-trigger="load, interacao-registrada from:body"
+        hx-swap="innerHTML">
+      <li class="sutil">carregando…</li>
+    </ol>
+  </article>
+  {% endfor %}
+{% else %}
+  <article class="cartao desconhecido">
+    <div class="cabecalho-cartao">
+      <div>
+        <h2>Número não identificado</h2>
+        <p class="sutil">{{ normalizado|tel }} não está no cadastro de nenhum morador.</p>
+      </div>
+      <button class="botao primario" hx-get="/interacoes/nova?contato={{ normalizado }}&canal=telefone"
+              hx-target="#painel-form">Registrar contato</button>
+    </div>
+    {% if historico_desconhecido %}
+    <h3>Contatos anteriores deste número</h3>
+    <ol class="linha-tempo">
+      {% for i in historico_desconhecido %}{% include "parciais/item_interacao.html" %}{% endfor %}
+    </ol>
+    {% endif %}
+  </article>
+{% endif %}

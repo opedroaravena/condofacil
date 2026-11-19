@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Reservas{% endblock %}
+{% block conteudo %}
+<h1>Reservas de espaços comuns</h1>
+<form method="get" class="linha">
+  <div class="campo"><label for="f_condo">Condomínio</label>
+  <select id="f_condo" name="condominio" data-autosubmit="1"><option value="">— selecione —</option>
+  {% for c in condominios %}<option value="{{ c.id }}"{% if condo and c.id == condo.id %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="campo"><button type="submit">Ver espaços</button></div>
+</form>
+{% if condo %}
+<h2>Espaços · {{ condo }}</h2>
+<table class="grade">
+  <thead><tr><th>Espaço</th><th>Capacidade</th><th>Horário</th><th>Antecedência</th><th>Duração máx.</th><th>Limite/mês/unidade</th><th>Cancelamento</th><th>Inadimplente</th></tr></thead>
+  <tbody>{% for e in espacos %}<tr>
+    <td><a href="{% url 'reservas:calendario' e.id %}">{{ e.nome }}</a></td><td>{{ e.capacidade }}</td>
+    <td>{{ e.horario_abertura|time:"H:i" }}–{{ e.horario_fechamento|time:"H:i" }}</td>
+    <td>{{ e.antecedencia_min_horas }} h a {{ e.antecedencia_max_dias }} dias</td><td>{{ e.duracao_max_horas }} h</td>
+    <td>{{ e.limite_mensal_por_unidade }}</td><td>até {{ e.cancelamento_min_horas }} h antes</td><td>{{ e.bloqueia_inadimplente|yesno:"bloqueia,permite" }}</td>
+  </tr>{% empty %}<tr><td colspan="8">Nenhum espaço cadastrado.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Próximas reservas</h2>
+<table class="grade">
+  <thead><tr><th>Protocolo</th><th>Espaço</th><th>Data</th><th>Horário</th><th>Unidade</th><th>Morador</th></tr></thead>
+  <tbody>{% for r in proximas %}<tr><td><a href="{% url 'reservas:detalhe' r.id %}">{{ r.protocolo }}</a></td><td>{{ r.espaco }}</td><td>{{ r.data|date:"d/m/Y (D)" }}</td><td>{{ r.inicio|time:"H:i" }}–{{ r.fim|time:"H:i" }}</td><td>{{ r.unidade.descricao }}</td><td>{{ r.morador }}</td></tr>
+  {% empty %}<tr><td colspan="6">Nenhuma.</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

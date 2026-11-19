@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "condofacil-seed"
+version = "1.0.0"
+description = "Seed de dados sintéticos e backfill de eventos do CondoFácil"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "psycopg[binary]==3.3.9",
+    "argon2-cffi==25.1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools]
+packages = ["seed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

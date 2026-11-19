@@ -40,7 +40,7 @@ Cada etapa termina com algo **utilizável pela interface** e implantado na EC2. 
 
 **Teste manual:** errar a senha 5× e ver a mensagem genérica "Usuário ou senha inválidos" (e o bloqueio na auditoria). Entrar como `gestor1` e configurar o TOTP. Buscar um telefone formatado de três jeitos e chegar ao mesmo morador.
 **Kafka:** nenhum evento de domínio ainda. `otel.traces` e `otel.logs` começam a receber (`make consume t=otel.logs`).
-**Grafana:** Explore → Tempo: traces `GET /moradores/buscar` com spans do Postgres. Loki: `{service_name="condoadmin"}`. Prometheus: `http_server_duration_milliseconds_count{service_name="condoadmin"}`.
+**Grafana:** Explore → Tempo: traces `GET /moradores/buscar` com spans do Postgres. Loki: `{service_name="condoadmin"}`. Prometheus: `http_server_request_duration_seconds_count{service_name="condoadmin"}`.
 **Memória:** +150 MB (condoadmin) → **~1,04 GB**.
 
 ## Etapa 2 — Boletos, 2ª via e outbox relay

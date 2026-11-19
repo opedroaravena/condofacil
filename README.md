@@ -90,4 +90,32 @@ sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=condoadmin/' deploy/.env
 ./scripts/deploy.sh && make mem
 ```
 
-Leia na ordem: [docs/arquitetura.md](docs/arquitetura.md), [docs/plano.md](docs/plano.md), [infra/README.md](infra/README.md) e [deploy/README.md](deploy/README.md).
+Depois da primeira subida, popule e verifique:
+
+```bash
+make seed a="--reset" && make backfill   # 12 meses de histórico + ~63 mil eventos na outbox
+scripts/reconciliar.sh                   # analytics (via Kafka) bate com as fontes?
+```
+
+Leia na ordem: [docs/arquitetura.md](docs/arquitetura.md), [docs/plano.md](docs/plano.md), [infra/README.md](infra/README.md) e [deploy/README.md](deploy/README.md). Os contratos entre componentes estão em [docs/contratos.md](docs/contratos.md).
+
+## Estado
+
+As etapas 1 a 7 estão implementadas. Verificações, todas rodadas localmente (Postgres 16 + Kafka 4 em macOS, sem Docker):
+
+| Componente | Testes automatizados | Ponta a ponta |
+|---|---|---|
+| CondoAdmin (Django) | 81 pytest | `scripts/e2e_condoadmin.py`: login, busca em 3 formatos, 2ª via + PDF, fluxo de chamado com prestador, POST forjado barrado pela trigger |
+| CRM (FastAPI) | 97 pytest | `scripts/e2e_crm.py`: token criado pela UI, API REST, idempotência, UI HTMX |
+| Pipeline | 34 pytest | outbox → Kafka → analytics: 63.429 eventos em ~20 s; `scripts/reconciliar.sh` sem divergências; sync de moradores CondoAdmin → CRM em < 1 s |
+| Seed | 20 pytest | Idempotente, 35.316 códigos de barras idênticos aos da implementação FEBRABAN do CondoAdmin |
+
+**Ainda não verificado** (falta Docker na máquina de desenvolvimento):
+- build das imagens e `docker compose up`;
+- memória dos containers no Linux ARM;
+- OTel Collector, Prometheus, Loki e Tempo de verdade: os nomes das métricas nos dashboards e o PromQL/LogQL seguem a normalização documentada do collector 0.111, mas não foram executados;
+- alertas carregados num Grafana.
+
+O primeiro `deploy.sh` na EC2 é onde isso se confirma: rode `make mem` e abra os dashboards.
+
+Para desenvolver localmente sem Docker, cada componente tem um `.venv` (`uv venv --python 3.12`) e testes que criam bancos descartáveis; veja o README de cada um.

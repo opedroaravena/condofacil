@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Abrir chamado{% endblock %}
+{% block conteudo %}
+<h1>Abrir chamado · etapa 1 de 2: dados</h1>
+<form method="post" action="{% url 'chamados:novo' %}" novalidate>{% csrf_token %}
+{{ form.sub_anterior }}
+<fieldset><legend>Local</legend>
+  <div class="linha">{% campo form.condominio %}{% campo form.unidade %}{% campo form.morador %}</div>
+  {% if sub and sub.exige_unidade %}<p class="ajuda"><b>Atenção:</b> a subcategoria “{{ sub.nome }}” exige a unidade.</p>{% endif %}
+  {% campo form.local_descricao %}
+</fieldset>
+<fieldset><legend>Classificação</legend>
+  <div class="linha">{% campo form.categoria %}{% campo form.subcategoria %}</div>
+  {% if sub %}<p class="ajuda">Prioridade sugerida: <b>{{ sub.get_prioridade_padrao_display|default:sub.prioridade_padrao }}</b> · SLA de {{ sub.sla_horas }} h{% if sub.exige_unidade %} · unidade obrigatória{% endif %}</p>{% endif %}
+  <noscript><p><button type="submit" name="acao" value="recarregar">Atualizar opções</button>
+  <span class="ajuda">(após escolher condomínio, unidade ou categoria)</span></p></noscript>
+  <button type="submit" name="acao" value="recarregar" data-recarregar hidden tabindex="-1" aria-hidden="true">Atualizar</button>
+</fieldset>
+<fieldset><legend>Descrição</legend>
+  {% campo form.descricao %}
+  <div class="linha">{% campo form.prioridade %}{% campo form.canal_origem %}</div>
+</fieldset>
+<div class="acoes"><button type="submit" name="acao" value="revisar" class="primario">Avançar para revisão »</button>
+<a class="botao" href="{% url 'chamados:lista' %}">Cancelar</a></div>
+</form>
+{% endblock %}

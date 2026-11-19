@@ -1,0 +1,4 @@
+staticfiles/
+.venv/
+build/
+*.egg-info/

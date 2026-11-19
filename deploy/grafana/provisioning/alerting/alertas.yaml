@@ -1,0 +1,192 @@
+# Regras de alerta do CondoFácil (provisioning de alert rules do Grafana 11).
+# Avaliadas a cada 1 min pelo Grafana; ficam visíveis em Alerting > Alert rules e no
+# painel "Alertas" do dashboard "Operação e infraestrutura". O envio segue a política
+# de notificação padrão (ver contactpoints.yaml: sem serviço pago, só a UI por padrão).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: aplicacoes
+    folder: CondoFácil
+    interval: 1m
+    rules:
+      - uid: cf-http-5xx
+        title: Taxa de 5xx acima de 1%
+        condition: C
+        for: 5m
+        noDataState: OK          # sem tráfego não é problema
+        execErrState: Error
+        labels: { severidade: critica, area: aplicacoes }
+        annotations:
+          summary: "{{ $labels.service_name }}: {{ humanizePercentage $values.A.Value }} das respostas são 5xx"
+          description: >-
+            Mais de 1% das respostas HTTP do serviço foram 5xx nos últimos 5 minutos (mínimo de
+            20 requisições na janela). Veja o dashboard "Erros por serviço" e os logs no Loki.
+          __dashboardUid__: cf-erros-servico
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              range: false
+              expr: >-
+                (
+                  sum by (service_name) (rate(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+                  /
+                  sum by (service_name) (rate(http_server_request_duration_seconds_count[5m]))
+                )
+                and on (service_name)
+                (sum by (service_name) (increase(http_server_request_duration_seconds_count[5m])) >= 20)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.01] }
+
+  - orgId: 1
+    name: pipeline
+    folder: CondoFácil
+    interval: 1m
+    rules:
+      - uid: cf-consumer-lag
+        title: Lag do analytics-consumer acima de 1000
+        condition: C
+        for: 5m                  # o backfill (~60 mil eventos) drena em poucos minutos
+        noDataState: NoData      # consumer parado = série some
+        execErrState: Error
+        labels: { severidade: alta, area: pipeline }
+        annotations:
+          summary: "Lag do consumer em {{ $values.A.Value }} mensagens"
+          description: >-
+            O analytics-consumer está atrasado (soma de kafka_consumer_lag > 1000 por 5 min).
+            Verifique se o container está de pé, a DLQ e o tempo de lote no dashboard de operação.
+          __dashboardUid__: cf-operacao
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              range: false
+              expr: sum(kafka_consumer_lag)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1000] }
+
+      - uid: cf-outbox-atraso
+        title: Outbox com eventos pendentes há mais de 5 min
+        condition: C
+        for: 0s                  # a janela de 5 min já está no min_over_time
+        noDataState: NoData      # relay parado = série some
+        execErrState: Error
+        labels: { severidade: alta, area: pipeline }
+        annotations:
+          summary: "Outbox de {{ $labels.source }} com {{ $values.A.Value }} eventos não publicados há 5 min"
+          description: >-
+            outbox_pendentes ficou > 0 em todas as amostras dos últimos 5 minutos: o relay não está
+            conseguindo publicar (Kafka fora, erro de entrega ou linha "envenenada"). Consulte
+            outbox.ultimo_erro/tentativas e os logs do outbox-relay.
+          __dashboardUid__: cf-operacao
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              range: false
+              expr: min by (source) (min_over_time(outbox_pendentes[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+  - orgId: 1
+    name: infraestrutura
+    folder: CondoFácil
+    interval: 1m
+    rules:
+      - uid: cf-disco-host
+        title: Disco do host acima de 80%
+        condition: C
+        for: 10m
+        noDataState: NoData
+        execErrState: Error
+        labels: { severidade: alta, area: infra }
+        annotations:
+          summary: "Disco / em {{ humanize $values.A.Value }}%"
+          description: >-
+            O volume raiz da EC2 passou de 80%. Suspeitos: volumes do Prometheus/Loki/Kafka, logs do
+            Docker. Ver `docker system df` e as retenções em deploy/docker-compose.yml.
+          __dashboardUid__: cf-operacao
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              editorMode: code
+              instant: true
+              range: false
+              expr: >-
+                100 * sum(system_filesystem_usage_bytes{mountpoint="/", state="used"})
+                / sum(system_filesystem_usage_bytes{mountpoint="/", state=~"used|free"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+
+      - uid: cf-backup-ausente
+        title: Backup do Postgres ausente há mais de 26 h
+        condition: C
+        for: 0s
+        noDataState: Alerting    # a view sempre devolve 1 linha; sem dado = algo errado
+        execErrState: Alerting   # banco analytics fora também merece atenção
+        labels: { severidade: critica, area: infra }
+        annotations:
+          summary: "Último backup há {{ humanize $values.A.Value }} h"
+          description: >-
+            Nenhum backup concluído nas últimas 26 h (cron diário às 03:15). O
+            infra/bootstrap/backup-postgres.sh grava em analytics.ops_backups ao terminar; veja
+            /var/log/condofacil-backup.log na instância.
+          __dashboardUid__: cf-operacao
+        data:
+          - refId: A
+            datasourceUid: analytics
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: SELECT horas_desde_ultimo FROM vw_ultimo_backup
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [26] }

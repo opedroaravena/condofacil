@@ -1,0 +1,12 @@
+<li class="item">
+  <div class="item-topo">
+    <strong>{{ i.motivo.descricao }}</strong>
+    <span class="etiqueta resultado-{{ i.resultado }}">{{ i.resultado|replace('_', ' ') }}</span>
+  </div>
+  <p>{{ i.resumo }}</p>
+  <p class="sutil">
+    {{ i.iniciado_em|dt }} · {{ i.canal }} ({{ i.direcao }}) · {{ i.duracao_seg|duracao }} · {{ i.atendente.nome }}
+    · <span class="mono">{{ i.protocolo }}</span>
+    {% if i.referencia_externa %} · ref. <span class="mono">{{ i.referencia_externa }}</span>{% endif %}
+  </p>
+</li>

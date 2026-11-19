@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Cadastro do autenticador{% endblock %}
+{% block conteudo %}
+<div class="caixa-login" style="max-width:480px">
+<h1>Cadastre o autenticador (obrigatório para gestores)</h1>
+<ol>
+  <li>Abra o aplicativo autenticador (Google Authenticator, Microsoft Authenticator, FreeOTP…).</li>
+  <li>Leia o QR code abaixo ou digite a chave manualmente.</li>
+  <li>Informe o código de 6 dígitos gerado para concluir.</li>
+</ol>
+<div class="qr">{{ qrcode|safe }}</div>
+<p>Chave: <span class="segredo">{{ segredo }}</span></p>
+<form method="post" novalidate>{% csrf_token %}
+  {% campo form.codigo %}
+  <div class="acoes"><button type="submit" class="primario">Ativar e entrar</button> <a class="botao" href="{% url 'contas:login' %}">Cancelar</a></div>
+</form>
+</div>
+{% endblock %}

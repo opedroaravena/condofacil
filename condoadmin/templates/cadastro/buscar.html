@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Buscar morador{% endblock %}
+{% block conteudo %}
+<h1>Buscar morador</h1>
+<form method="get" action="{% url 'cadastro:buscar' %}" novalidate>
+<fieldset>
+  <legend>Critério</legend>
+  <div class="campo{% if form.tipo.errors %} campo-erro{% endif %}" role="radiogroup" aria-label="Buscar por">
+    {% for r in form.tipo %}<label style="display:inline;font-weight:normal;margin-right:12px">{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}
+  </div>
+  <div class="linha">
+    {% campo form.telefone %}
+    {% campo form.cpf %}
+    {% campo form.nome %}
+  </div>
+  <div class="linha">
+    {% campo form.condominio %}
+    {% campo form.bloco %}
+    {% campo form.numero %}
+  </div>
+  <p class="ajuda">Telefone aceita qualquer formato: (11) 98765-4321, 11987654321, +55 11 98765-4321. CPF com ou sem pontuação. Para unidade, informe condomínio e número (bloco opcional).</p>
+  <div class="acoes"><button type="submit" class="primario">Buscar</button></div>
+</fieldset>
+</form>
+{% if pagina %}
+<h2>Resultado</h2>
+<table class="grade">
+  <thead><tr><th scope="col">Nome</th><th scope="col">CPF</th><th scope="col">Telefones</th><th scope="col">Unidades</th></tr></thead>
+  <tbody>
+  {% for m in pagina %}
+  <tr>
+    <td><a href="{% url 'cadastro:ficha' m.id %}">{{ m.nome }}</a></td>
+    <td class="mono">{{ m.cpf_formatado }}</td>
+    <td>{% for t in m.telefones.all %}{{ t.formatado }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{% for v in m.vinculos.all %}{% if not v.fim %}{{ v.unidade.condominio.codigo }} · {{ v.unidade.descricao }} ({{ v.tipo }})<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="4">Nenhum morador encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "_paginacao.html" %}
+{% endif %}
+{% endblock %}

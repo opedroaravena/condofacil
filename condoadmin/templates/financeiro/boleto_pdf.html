@@ -1,0 +1,55 @@
+{% load legado %}<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>2ª via {{ em.protocolo }}</title>
+<style>
+@page { size: A4; margin: 12mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8pt; color: #000; }
+h1 { font-size: 11pt; margin: 0 0 4mm; }
+table { border-collapse: collapse; width: 100%; }
+td { border: 0.3mm solid #000; padding: 0.8mm 1.5mm; vertical-align: top; }
+td small { display: block; font-size: 6pt; color: #333; }
+.cab td { border: 0; border-bottom: 0.6mm solid #000; font-size: 12pt; font-weight: bold; padding-bottom: 1mm; }
+.cab .banco { width: 30mm; } .cab .codbanco { width: 18mm; border-left: 0.6mm solid #000; border-right: 0.6mm solid #000; text-align: center; }
+.cab .linha { text-align: right; font-size: 10.5pt; }
+.dir { text-align: right; width: 42mm; }
+.corte { border-top: 0.3mm dashed #000; margin: 6mm 0 3mm; font-size: 6pt; text-align: right; }
+.barras { margin-top: 3mm; }
+.itens td { border: 0; padding: 0.3mm 1mm; }
+</style></head>
+<body>
+<h1>Recibo do pagador · 2ª via · protocolo {{ em.protocolo }}</h1>
+<table>
+  <tr><td colspan="3"><small>Beneficiário</small>{{ c.nome }} · CNPJ {{ c.cnpj|slice:":2" }}.{{ c.cnpj|slice:"2:5" }}.{{ c.cnpj|slice:"5:8" }}/{{ c.cnpj|slice:"8:12" }}-{{ c.cnpj|slice:"12:" }}</td>
+      <td class="dir"><small>Vencimento</small><b>{{ em.vencimento_novo|date:"d/m/Y" }}</b></td></tr>
+  <tr><td colspan="3"><small>Pagador</small>{% if pagador %}{{ pagador.nome }} · CPF {{ pagador.cpf_formatado }}{% else %}—{% endif %} · {{ u.descricao }}</td>
+      <td class="dir"><small>Valor cobrado</small><b>{{ em.valor_atualizado|brl }}</b></td></tr>
+  <tr><td colspan="4"><small>Composição (competência {{ b.competencia|date:"m/Y" }})</small>
+    <table class="itens">{% for i in itens %}<tr><td>{{ i.descricao }}</td><td style="text-align:right">{{ i.valor|brl }}</td></tr>{% endfor %}
+    <tr><td>Multa ({{ c.multa_pct }}%)</td><td style="text-align:right">{{ em.multa|brl }}</td></tr>
+    <tr><td>Juros ({{ c.juros_mes_pct }}% a.m., {{ em.dias_atraso }} dias)</td><td style="text-align:right">{{ em.juros|brl }}</td></tr></table></td></tr>
+</table>
+<p class="mono">Linha digitável: {{ codigos.linha_digitavel }}</p>
+<div class="corte">corte aqui</div>
+<table class="cab"><tr><td class="banco">Banco Itaú S.A.</td><td class="codbanco">341-7</td><td class="linha">{{ codigos.linha_digitavel }}</td></tr></table>
+<table>
+  <tr><td colspan="5"><small>Local de pagamento</small>Pagável em qualquer banco até o vencimento. Após, somente no Itaú.</td>
+      <td class="dir"><small>Vencimento</small><b>{{ em.vencimento_novo|date:"d/m/Y" }}</b></td></tr>
+  <tr><td colspan="5"><small>Beneficiário</small>{{ c.nome }} · {{ c.logradouro }}, {{ c.numero }} · {{ c.cidade }}/{{ c.uf }}</td>
+      <td class="dir"><small>Agência / Código do beneficiário</small>{{ c.agencia }} / {{ c.conta }}</td></tr>
+  <tr><td><small>Data do documento</small>{{ em.emitido_em|date:"d/m/Y" }}</td><td><small>Nº do documento</small>{{ em.protocolo }}</td>
+      <td><small>Espécie doc.</small>DM</td><td><small>Aceite</small>N</td><td><small>Data processamento</small>{{ em.emitido_em|date:"d/m/Y" }}</td>
+      <td class="dir"><small>Nosso número</small>{{ c.carteira }}/{{ codigos.codigo_barras|slice:"22:30" }}-{{ codigos.codigo_barras|slice:"30:31" }}</td></tr>
+  <tr><td><small>Uso do banco</small>&nbsp;</td><td><small>Carteira</small>{{ c.carteira }}</td><td><small>Espécie</small>R$</td><td><small>Quantidade</small>&nbsp;</td><td><small>Valor</small>&nbsp;</td>
+      <td class="dir"><small>(=) Valor do documento</small>{{ b.valor_original|brl }}</td></tr>
+  <tr><td colspan="5" rowspan="3"><small>Instruções (texto de responsabilidade do beneficiário)</small>
+      2ª via emitida em {{ em.emitido_em|date:"d/m/Y H:i" }} (protocolo {{ em.protocolo }}).<br>
+      Vencimento original {{ b.vencimento|date:"d/m/Y" }}. Valor já inclui multa de {{ c.multa_pct }}% e juros de {{ c.juros_mes_pct }}% ao mês pro rata die até o novo vencimento.<br>
+      Não receber após o vencimento: solicite nova 2ª via.</td>
+      <td class="dir"><small>(+) Mora / multa</small>{{ em.multa|brl }} / {{ em.juros|brl }}</td></tr>
+  <tr><td class="dir"><small>(−) Descontos</small>&nbsp;</td></tr>
+  <tr><td class="dir"><small>(=) Valor cobrado</small><b>{{ em.valor_atualizado|brl }}</b></td></tr>
+  <tr><td colspan="6"><small>Pagador</small>{% if pagador %}{{ pagador.nome }} · CPF {{ pagador.cpf_formatado }}{% else %}—{% endif %}<br>
+      {{ c.nome }} · {{ u.descricao }} · {{ c.logradouro }}, {{ c.numero }} · {{ c.bairro }} · {{ c.cidade }}/{{ c.uf }} · CEP {{ c.cep }}</td></tr>
+</table>
+<div class="barras"><img src="{{ barras }}" alt="Código de barras" style="width:103mm;height:13mm"></div>
+<div class="corte">Autenticação mecânica · Ficha de compensação</div>
+</body></html>

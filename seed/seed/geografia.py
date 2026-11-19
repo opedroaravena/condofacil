@@ -1,0 +1,75 @@
+"""Endereços plausíveis: logradouro, bairro e CEP coerentes com a cidade (CEPs reais do logradouro)."""
+from __future__ import annotations
+
+# cidade -> (uf, ddd, [(logradouro, bairro, cep)])
+CIDADES: dict[str, tuple[str, str, list[tuple[str, str, str]]]] = {
+    "São Paulo": ("SP", "11", [
+        ("Avenida Paulista", "Bela Vista", "01310100"),
+        ("Rua Haddock Lobo", "Cerqueira César", "01414001"),
+        ("Rua Bela Cintra", "Consolação", "01415000"),
+        ("Rua Oscar Freire", "Jardim Paulista", "01426001"),
+        ("Rua Pamplona", "Jardim Paulista", "01405000"),
+        ("Rua Teodoro Sampaio", "Pinheiros", "05405000"),
+        ("Rua dos Pinheiros", "Pinheiros", "05422001"),
+        ("Rua Mourato Coelho", "Pinheiros", "05417001"),
+        ("Rua Harmonia", "Vila Madalena", "05435000"),
+        ("Rua Joaquim Floriano", "Itaim Bibi", "04534002"),
+        ("Rua Tabapuã", "Itaim Bibi", "04533001"),
+        ("Avenida Ibirapuera", "Moema", "04029000"),
+        ("Rua Gaivota", "Moema", "04522030"),
+        ("Rua Domingos de Morais", "Vila Mariana", "04010100"),
+        ("Rua Sena Madureira", "Vila Mariana", "04021001"),
+        ("Avenida Jabaquara", "Saúde", "04046000"),
+        ("Rua Apinajés", "Perdizes", "05017000"),
+        ("Rua Cardoso de Almeida", "Perdizes", "05013001"),
+        ("Rua Tuiuti", "Tatuapé", "03081000"),
+        ("Rua Itapura", "Tatuapé", "03310000"),
+        ("Rua Doutor Zuquim", "Santana", "02035011"),
+        ("Rua Voluntários da Pátria", "Santana", "02011000"),
+        ("Avenida Giovanni Gronchi", "Morumbi", "05651002"),
+        ("Rua Coronel Oscar Porto", "Paraíso", "04003000"),
+    ]),
+    "Santo André": ("SP", "11", [("Rua das Figueiras", "Jardim", "09080300"),
+                                 ("Avenida Portugal", "Centro", "09040001")]),
+    "São Bernardo do Campo": ("SP", "11", [("Rua Jurubatuba", "Centro", "09725000"),
+                                           ("Avenida Kennedy", "Jardim do Mar", "09726253")]),
+    "Osasco": ("SP", "11", [("Rua Antônio Agú", "Centro", "06013000")]),
+    "Guarulhos": ("SP", "11", [("Avenida Paulo Faccini", "Macedo", "07111000")]),
+    "São Caetano do Sul": ("SP", "11", [("Rua Manoel Coelho", "Centro", "09510100")]),
+    "Barueri": ("SP", "11", [("Alameda Rio Negro", "Alphaville Industrial", "06454000")]),
+    "Campinas": ("SP", "19", [("Rua Maria Monteiro", "Cambuí", "13025151"),
+                              ("Rua Coronel Quirino", "Cambuí", "13025000"),
+                              ("Avenida José de Souza Campos", "Nova Campinas", "13092123")]),
+    "Santos": ("SP", "13", [("Avenida Ana Costa", "Gonzaga", "11060001"),
+                            ("Rua Tolentino Filgueiras", "Gonzaga", "11060470"),
+                            ("Avenida Bartolomeu de Gusmão", "Ponta da Praia", "11030500")]),
+    "Rio de Janeiro": ("RJ", "21", [("Rua Barata Ribeiro", "Copacabana", "22040002"),
+                                    ("Rua Visconde de Pirajá", "Ipanema", "22410003"),
+                                    ("Rua Conde de Bonfim", "Tijuca", "20520054"),
+                                    ("Avenida das Américas", "Barra da Tijuca", "22640100")]),
+    "Belo Horizonte": ("MG", "31", [("Rua Pernambuco", "Savassi", "30130150"),
+                                    ("Rua Rio Grande do Norte", "Funcionários", "30130131"),
+                                    ("Rua da Bahia", "Lourdes", "30160011")]),
+}
+
+# 40 condomínios: 70% em SP capital + Grande SP (28), o resto em Campinas, Santos, RJ e BH.
+DISTRIBUICAO = (["São Paulo"] * 22 + ["Santo André", "São Bernardo do Campo", "Osasco", "Guarulhos",
+                 "São Caetano do Sul", "Barueri"]
+                + ["Campinas"] * 3 + ["Santos"] * 3 + ["Rio de Janeiro"] * 3 + ["Belo Horizonte"] * 3)
+
+NOMES_CONDOMINIO = [
+    "Edifício Mirante do Parque", "Residencial Jardim das Acácias", "Condomínio Solar das Palmeiras",
+    "Edifício Villa Toscana", "Residencial Bosque dos Ipês", "Edifício Monte Carlo",
+    "Condomínio Parque das Flores", "Edifício Maison Lumière", "Residencial Recanto Verde",
+    "Edifício Torre de Pisa", "Condomínio Vila Real", "Edifício Saint Michel",
+    "Residencial Vista Alegre", "Edifício Porto Seguro", "Condomínio Altos da Serra",
+    "Edifício Bela Vista Garden", "Residencial Horizonte Azul", "Edifício Quinta da Boa Vista",
+    "Condomínio Jardim Europa", "Edifício Atlântico Sul", "Residencial Morada do Sol",
+    "Edifício Ville de France", "Condomínio Terra Nova", "Edifício Belvedere",
+    "Residencial Cidade Jardim", "Edifício Dom Pedro II", "Condomínio Reserva das Águas",
+    "Edifício Ilha de Capri", "Residencial Spazio Felicità", "Edifício San Marino",
+    "Condomínio Green Park", "Edifício Mansão Imperial", "Residencial Vale do Sol",
+    "Edifício Costa Azul", "Condomínio Portal dos Lagos", "Edifício Itamaraty",
+    "Residencial Flor de Liz", "Edifício Vila Lobos", "Condomínio Alameda Real",
+    "Edifício Château Blanc",
+]

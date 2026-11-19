@@ -21,4 +21,19 @@ Sistema "de 2022" que registra cada contato: canal, motivo, resumo, atendente e 
 
 ## Status
 
-Até agora só existe o schema (`sql/`). O código entra na etapa 5.
+Etapa 5 implementada.
+
+- `app/main.py`: fábrica `criar_app()` (uvicorn `--factory app.main:criar_app`), `/healthz`, `/docs` e `/openapi.json`.
+- `app/api/`: API v1 (Bearer `cfk_…`, escopos, expiração, revogação, rate limit de 60/min por token, `Idempotency-Key`, problem+json).
+  Também há `GET /api/v1/interacoes/{id}`, que é o alvo do header `Location`.
+- `app/web/`: UI em Jinja2 + HTMX (`static/htmx.min.js`, htmx 2.0.4 vendorizado): login, busca, linha do tempo, registro e tokens do supervisor.
+- `app/sync_moradores.py`: consumer `crm-sync-moradores` numa thread do lifespan.
+- `sql/002_idempotencia_corpo_hash.sql`: hash do corpo na tabela `idempotencia`, usado para responder 422 quando o corpo muda.
+
+Variáveis além das do compose: `CRM_SYNC_ENABLED` (padrão true), `CRM_SYNC_TOPIC` (padrão `condoadmin.moradores`),
+`CRM_SYNC_GROUP`, `CRM_DB_POOL_MAX` (padrão 5), `CRM_RATE_LIMIT_POR_MINUTO` (padrão 60) e `CRM_COOKIE_SECURE` (padrão true).
+
+Primeiro supervisor: `CRM_SENHA=... python -m app.cli criar-atendente --login x --nome "..." --email ... --papel supervisor`.
+
+Testes: `uv venv --python 3.12 && uv pip install -e ".[test]" && .venv/bin/pytest`. Eles criam e apagam bancos
+`test_crm_*` e, quando há Kafka local, um tópico `test.crm.moradores.*`.

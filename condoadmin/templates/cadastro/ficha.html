@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Ficha · {{ m.nome }}{% endblock %}
+{% block conteudo %}
+<h1>Ficha do morador</h1>
+<table class="grade ficha">
+  <tr><th>Nome</th><td>{{ m.nome }}</td></tr>
+  <tr><th>CPF</th><td class="mono">{{ m.cpf_formatado }}</td></tr>
+  <tr><th>Nascimento</th><td>{{ m.data_nascimento|date:"d/m/Y"|default:"—" }}</td></tr>
+  <tr><th>E-mail</th><td>{{ m.email|default:"—" }}</td></tr>
+  <tr><th>Observações</th><td>{{ m.observacoes|default:"—"|linebreaksbr }}</td></tr>
+  <tr><th>Cadastro</th><td>{{ m.criado_em|date:"d/m/Y H:i" }} · atualizado {{ m.atualizado_em|date:"d/m/Y H:i" }}</td></tr>
+</table>
+<h2>Telefones</h2>
+<table class="grade">
+  <thead><tr><th>Número</th><th>Tipo</th><th>WhatsApp</th><th>Principal</th></tr></thead>
+  <tbody>{% for t in telefones %}<tr><td class="mono">{{ t.formatado }}</td><td>{{ t.tipo }}</td><td>{{ t.whatsapp|yesno:"Sim,Não" }}</td><td>{{ t.principal|yesno:"Sim,Não" }}</td></tr>
+  {% empty %}<tr><td colspan="4">Sem telefones.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Unidades e vínculos</h2>
+<table class="grade">
+  <thead><tr><th>Condomínio</th><th>Unidade</th><th>Vínculo</th><th>Resp. financeiro</th><th>Período</th><th>Ações</th></tr></thead>
+  <tbody>{% for v in vinculos %}<tr>
+    <td>{{ v.unidade.condominio }}</td><td><a href="{% url 'cadastro:unidade' v.unidade_id %}">{{ v.unidade.descricao }}</a></td>
+    <td>{{ v.tipo }}</td><td>{{ v.responsavel_financeiro|yesno:"Sim,Não" }}</td>
+    <td>{{ v.inicio|date:"d/m/Y" }} – {{ v.fim|date:"d/m/Y"|default:"atual" }}</td>
+    <td>{% if not v.fim %}<a href="{% url 'financeiro:boletos_unidade' v.unidade_id %}">Boletos</a> ·
+      <a href="{% url 'chamados:novo' %}?condominio={{ v.unidade.condominio_id }}&amp;unidade={{ v.unidade_id }}&amp;morador={{ m.id }}">Abrir chamado</a> ·
+      <a href="{% url 'reservas:inicio' %}?condominio={{ v.unidade.condominio_id }}">Reservar</a>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="6">Sem vínculos.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Últimos chamados</h2>
+<table class="grade">
+  <thead><tr><th>Protocolo</th><th>Aberto em</th><th>Subcategoria</th><th>Status</th></tr></thead>
+  <tbody>{% for c in chamados %}<tr><td><a href="{% url 'chamados:detalhe' c.id %}">{{ c.protocolo }}</a></td><td>{{ c.criado_em|date:"d/m/Y H:i" }}</td><td>{{ c.subcategoria }}</td><td><span class="status {{ c.status }}">{{ c.status|status_chamado }}</span></td></tr>
+  {% empty %}<tr><td colspan="4">Nenhum chamado.</td></tr>{% endfor %}</tbody>
+</table>
+<h2>Últimas reservas</h2>
+<table class="grade">
+  <thead><tr><th>Protocolo</th><th>Espaço</th><th>Data</th><th>Horário</th><th>Status</th></tr></thead>
+  <tbody>{% for r in reservas %}<tr><td><a href="{% url 'reservas:detalhe' r.id %}">{{ r.protocolo }}</a></td><td>{{ r.espaco }}</td><td>{{ r.data|date:"d/m/Y" }}</td><td>{{ r.inicio|time:"H:i" }}–{{ r.fim|time:"H:i" }}</td><td>{{ r.status }}</td></tr>
+  {% empty %}<tr><td colspan="5">Nenhuma reserva.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Reserva {{ r.protocolo }}{% endblock %}
+{% block conteudo %}
+<h1>Reserva <span class="mono">{{ r.protocolo }}</span> · {{ r.status }}</h1>
+<table class="grade ficha">
+  <tr><th>Espaço</th><td>{{ r.espaco }} · {{ r.espaco.condominio }}</td></tr>
+  <tr><th>Data e horário</th><td>{{ r.data|date:"l, d/m/Y" }} · {{ r.inicio|time:"H:i" }}–{{ r.fim|time:"H:i" }}</td></tr>
+  <tr><th>Unidade</th><td>{{ r.unidade.descricao }}</td></tr>
+  <tr><th>Morador</th><td><a href="{% url 'cadastro:ficha' r.morador_id %}">{{ r.morador }}</a></td></tr>
+  <tr><th>Convidados</th><td>{{ r.convidados }}</td></tr>
+  <tr><th>Registrada</th><td>{{ r.criado_em|date:"d/m/Y H:i" }} por {{ r.criado_por.login }}</td></tr>
+  {% if r.cancelado_em %}<tr><th>Cancelada</th><td>{{ r.cancelado_em|date:"d/m/Y H:i" }} · {{ r.motivo_cancelamento }}</td></tr>{% endif %}
+</table>
+{% if r.status == 'confirmada' or r.status == 'pendente' %}
+<h2>Cancelar reserva</h2>
+<form method="post" action="{% url 'reservas:cancelar' r.id %}">{% csrf_token %}
+  <div class="campo obrigatorio"><label for="motivo">Motivo</label><input type="text" id="motivo" name="motivo" maxlength="200" size="60" required></div>
+  <p class="ajuda">Cancelamento permitido até {{ r.espaco.cancelamento_min_horas }} h antes do início. O primeiro da lista de espera que couber no horário é promovido automaticamente.</p>
+  <button type="submit" class="perigo">Cancelar reserva</button>
+</form>
+{% endif %}
+<p><a href="{% url 'reservas:dia' r.espaco_id r.data|date:'Y-m-d' %}">« Dia no calendário</a></p>
+{% endblock %}

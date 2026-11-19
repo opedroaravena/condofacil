@@ -1,0 +1,29 @@
+# Contact points do CondoFácil.
+#
+# Padrão: nenhum serviço pago e nada provisionado aqui. Os alertas ficam visíveis na UI do
+# Grafana (Alerting > Alert rules / Active notifications) e no painel "Alertas" do dashboard
+# "Operação e infraestrutura". A política padrão do Grafana aponta para o contact point
+# embutido "grafana-default-email", que sem SMTP configurado não envia nada.
+#
+# Para receber notificações, descomente um webhook (ex.: ntfy.sh, gratuito e open source,
+# ou um endpoint seu) e a política abaixo, e reinicie o Grafana.
+apiVersion: 1
+
+# contactPoints:
+#   - orgId: 1
+#     name: condofacil-webhook
+#     receivers:
+#       - uid: cf-webhook
+#         type: webhook
+#         disableResolveMessage: false
+#         settings:
+#           url: https://ntfy.sh/<topico-secreto-do-condofacil>
+#           httpMethod: POST
+#
+# policies:
+#   - orgId: 1
+#     receiver: condofacil-webhook
+#     group_by: [grafana_folder, alertname]
+#     group_wait: 30s
+#     group_interval: 5m
+#     repeat_interval: 4h

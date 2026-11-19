@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Boletos · {{ unidade.descricao }}{% endblock %}
+{% block conteudo %}
+<h1>Boletos · {{ unidade.condominio }} · {{ unidade.descricao }}</h1>
+<form method="get" class="linha nao-imprimir">
+  <div class="campo"><label for="f_status">Situação</label>
+  <select id="f_status" name="status">
+    <option value="">Todas</option>
+    <option value="vencido"{% if filtro == 'vencido' %} selected{% endif %}>Vencido</option>
+    <option value="aberto"{% if filtro == 'aberto' %} selected{% endif %}>A vencer</option>
+    <option value="pago"{% if filtro == 'pago' %} selected{% endif %}>Pago</option>
+    <option value="acordo"{% if filtro == 'acordo' %} selected{% endif %}>Acordo</option>
+    <option value="cancelado"{% if filtro == 'cancelado' %} selected{% endif %}>Cancelado</option>
+  </select></div>
+  <div class="campo"><button type="submit">Filtrar</button></div>
+</form>
+<table class="grade">
+  <thead><tr><th>Competência</th><th>Vencimento</th><th class="num">Valor</th><th>Composição</th><th>Situação</th><th>Pagamento</th><th>Ações</th></tr></thead>
+  <tbody>
+  {% for b in pagina %}
+  <tr>
+    <td>{{ b.competencia|date:"m/Y" }}</td>
+    <td>{{ b.vencimento|date:"d/m/Y" }}</td>
+    <td class="num">{{ b.valor_original|brl }}</td>
+    <td>{% for i in b.itens.all %}{{ i.descricao }}: {{ i.valor|brl }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td><span class="status {{ b.status_exibicao }}">{{ b.status_exibicao }}</span>{% if b.status_exibicao == 'vencido' %} ({{ b.dias_vencido }} dias){% endif %}</td>
+    <td>{% if b.pago_em %}{{ b.pago_em|date:"d/m/Y" }} · {{ b.valor_pago|brl }}{% else %}—{% endif %}</td>
+    <td><a href="{% url 'financeiro:boleto' b.id %}">Detalhe</a>{% if b.status == 'aberto' %} · <a href="{% url 'financeiro:segunda_via' b.id %}">2ª via</a>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="7">Nenhum boleto.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% include "_paginacao.html" %}
+{% endblock %}

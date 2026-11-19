@@ -1,0 +1,24 @@
+{% load legado %}
+<h2>1. Arrecadação × inadimplência (competência {{ mes|date:"m/Y" }})</h2>
+<table class="grade">
+  <tr><th>Boletos emitidos</th><td class="num">{{ fin.emitidos }}</td><th>Valor emitido</th><td class="num">{{ fin.valor_emitido|brl }}</td></tr>
+  <tr><th>Pagos</th><td class="num">{{ fin.pagos }} ({{ fin.pagos_atraso }} com atraso)</td><th>Valor recebido</th><td class="num">{{ fin.valor_recebido|brl }} ({{ fin.recebido_pct|pct }})</td></tr>
+  <tr><th>Vencidos em aberto</th><td class="num">{{ fin.vencidos }}</td><th>Valor vencido (inadimplência)</th><td class="num">{{ fin.valor_vencido|brl }} ({{ fin.inadimplencia_pct|pct }})</td></tr>
+  <tr><th>A vencer</th><td class="num">{{ fin.a_vencer }}</td><th>Em acordo</th><td class="num">{{ fin.acordos }}</td></tr>
+  <tr><th colspan="2">Recebimentos no mês (caixa, qualquer competência)</th><td colspan="2" class="num">{{ fin.caixa_qtd }} boletos · {{ fin.caixa_valor|brl }}</td></tr>
+</table>
+<h2>2. Chamados abertos no mês, por categoria</h2>
+<table class="grade">
+  <thead><tr><th>Categoria</th><th class="num">Abertos</th><th class="num">Resolvidos/fechados</th><th class="num">Cancelados</th><th class="num">No prazo</th><th class="num">Fora do prazo</th><th class="num">SLA cumprido</th><th class="num">Tempo médio (h)</th></tr></thead>
+  <tbody>{% for c in chamados %}<tr><td>{{ c.categoria }}</td><td class="num">{{ c.abertos }}</td><td class="num">{{ c.resolvidos }}</td><td class="num">{{ c.cancelados }}</td><td class="num">{{ c.no_prazo }}</td><td class="num">{{ c.fora_prazo }}</td><td class="num">{{ c.sla_pct|pct }}</td><td class="num">{{ c.horas_media|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="8">Nenhum chamado no mês.</td></tr>{% endfor %}
+  {% if chamados %}<tr><th>Total</th><th class="num">{{ chamados_total.abertos }}</th><th class="num">{{ chamados_total.resolvidos }}</th><th class="num">{{ chamados_total.cancelados }}</th><th class="num">{{ chamados_total.no_prazo }}</th><th class="num">{{ chamados_total.fora_prazo }}</th><th class="num">{{ chamados_total.sla_pct|pct }}</th><th></th></tr>{% endif %}
+  </tbody>
+</table>
+<h2>3. Reservas por espaço</h2>
+<table class="grade">
+  <thead><tr><th>Espaço</th><th class="num">Reservas</th><th class="num">Canceladas</th><th class="num">Horas reservadas</th><th class="num">Entradas na lista de espera</th><th class="num">Promovidas</th></tr></thead>
+  <tbody>{% for r in reservas %}<tr><td>{{ r.espaco }}</td><td class="num">{{ r.reservas }}</td><td class="num">{{ r.canceladas }}</td><td class="num">{{ r.horas }}</td><td class="num">{{ r.lista_espera }}</td><td class="num">{{ r.promovidas }}</td></tr>
+  {% empty %}<tr><td colspan="6">Nenhum espaço.</td></tr>{% endfor %}</tbody>
+</table>
+<p class="ajuda">Gerado em {{ gerado_em|date:"d/m/Y H:i" }}. Inadimplência = boletos da competência em aberto com vencimento anterior à data de geração.</p>

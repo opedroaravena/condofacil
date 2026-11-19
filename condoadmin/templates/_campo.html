@@ -1,0 +1,6 @@
+<div class="campo{% if field.errors %} campo-erro{% endif %}{% if field.field.required %} obrigatorio{% endif %} {{ classe }}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.help_text %}<div class="ajuda">{{ field.help_text }}</div>{% endif %}
+  {% for e in field.errors %}<p class="msg-erro" id="erro_{{ field.name }}">{{ e }}</p>{% endfor %}
+</div>

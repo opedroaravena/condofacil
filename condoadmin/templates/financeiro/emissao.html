@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}2ª via {{ em.protocolo }}{% endblock %}
+{% block conteudo %}
+<h1>2ª via emitida · protocolo <span class="mono">{{ em.protocolo }}</span></h1>
+<table class="grade ficha">
+  <tr><th>Unidade</th><td>{{ em.boleto.unidade.condominio }} · {{ em.boleto.unidade.descricao }}</td></tr>
+  <tr><th>Competência</th><td>{{ em.boleto.competencia|date:"m/Y" }}</td></tr>
+  <tr><th>Novo vencimento</th><td>{{ em.vencimento_novo|date:"d/m/Y" }}</td></tr>
+  <tr><th>Valor original</th><td>{{ em.boleto.valor_original|brl }}</td></tr>
+  <tr><th>Multa / juros</th><td>{{ em.multa|brl }} / {{ em.juros|brl }} ({{ em.dias_atraso }} dias)</td></tr>
+  <tr><th>Valor atualizado</th><td><b>{{ em.valor_atualizado|brl }}</b></td></tr>
+  <tr><th>Linha digitável</th><td class="mono">{{ codigos.linha_digitavel }}</td></tr>
+  <tr><th>Código de barras</th><td class="mono">{{ codigos.codigo_barras }}</td></tr>
+  <tr><th>Link para o morador</th><td><input type="text" readonly value="{{ link }}" size="70" aria-label="Link público da 2ª via" onfocus="this.select()"><br>
+    <span class="ajuda">Válido até {{ em.link_expira_em|date:"d/m/Y H:i" }} · {{ em.downloads }} download(s)</span></td></tr>
+  <tr><th>Emitida por</th><td>{{ em.usuario.nome }} · {{ em.canal }} · {{ em.emitido_em|date:"d/m/Y H:i" }}</td></tr>
+</table>
+<p><a class="botao primario" href="{% url 'financeiro:emissao_pdf' em.id %}" target="_blank" rel="noopener">Abrir PDF</a>
+<a class="botao" href="{% url 'financeiro:boleto' em.boleto_id %}">Voltar ao boleto</a></p>
+{% endblock %}

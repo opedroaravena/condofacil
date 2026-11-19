@@ -1,0 +1,9 @@
+{% for i in pg.itens %}{% include "parciais/item_interacao.html" %}{% else %}
+{% if pg.pagina == 1 %}<li class="sutil">Nenhuma interação registrada.</li>{% endif %}
+{% endfor %}
+{% if pg.proxima_pagina %}
+<li class="mais">
+  <button class="botao fantasma" hx-get="/moradores/{{ morador_id }}/linha-do-tempo?pagina={{ pg.proxima_pagina }}"
+          hx-target="closest li" hx-swap="outerHTML">Carregar mais ({{ pg.total - pg.pagina * pg.por_pagina }} restantes)</button>
+</li>
+{% endif %}

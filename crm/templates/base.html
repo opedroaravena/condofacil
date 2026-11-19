@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "responseHandling": [{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}'>
+  <title>{% block titulo %}CRM{% endblock %} · CondoFácil</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body {% if sessao %}hx-headers='{"X-CSRF-Token": "{{ sessao.csrf }}"}'{% endif %}>
+  <header class="topo">
+    <a class="marca" href="/"><span class="logo">CF</span> CRM de atendimento</a>
+    {% if sessao %}
+    <nav>
+      <a href="/">Atendimento</a>
+      {% if sessao.supervisor %}<a href="/supervisor/tokens">Tokens da API</a>{% endif %}
+      <a href="/docs">API</a>
+      <span class="usuario">{{ sessao.nome }}{% if sessao.supervisor %} · supervisor{% endif %}</span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ sessao.csrf }}">
+        <button class="botao fantasma pequeno" type="submit">Sair</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="conteudo">
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>

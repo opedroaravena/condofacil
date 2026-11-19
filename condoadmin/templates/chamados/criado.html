@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Chamado {{ ch.protocolo }}{% endblock %}
+{% block conteudo %}
+<h1>Chamado registrado</h1>
+<div class="alerta ok" role="status">Protocolo <b class="mono" style="font-size:16px">{{ ch.protocolo }}</b> · informe ao morador.</div>
+<table class="grade ficha">
+  <tr><th>Condomínio</th><td>{{ ch.condominio }}</td></tr>
+  <tr><th>Subcategoria</th><td>{{ ch.subcategoria.categoria }} › {{ ch.subcategoria }}</td></tr>
+  <tr><th>Prazo (SLA)</th><td>{{ ch.prazo_sla|date:"d/m/Y H:i" }}</td></tr>
+</table>
+<p><a class="botao" href="{% url 'chamados:detalhe' ch.id %}">Ver chamado</a> <a class="botao" href="{% url 'chamados:novo' %}">Abrir outro</a></p>
+{% endblock %}

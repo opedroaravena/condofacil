@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Atendimento{% endblock %}
+{% block conteudo %}
+<section class="busca">
+  <form action="/" method="get" hx-get="/buscar" hx-target="#resultado" hx-indicator="#busca-ind" class="linha">
+    <label class="cresce">Telefone do contato
+      <input name="telefone" type="tel" value="{{ telefone }}" placeholder="(11) 98765-4321" required autofocus
+             inputmode="tel" maxlength="30">
+    </label>
+    <button class="botao primario" type="submit">Buscar</button>
+    <span id="busca-ind" class="indicador">buscando…</span>
+  </form>
+</section>
+<div id="resultado">
+  {% if buscou %}{% include "parciais/resultado.html" %}{% endif %}
+</div>
+<div id="painel-form"></div>
+{% endblock %}

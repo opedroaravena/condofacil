@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}CondoAdmin{% endblock %} · CondoAdmin</title>
+<link rel="stylesheet" href="{% static 'css/legado.css' %}">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <span class="marca">CondoAdmin <small>CondoFácil · Sistema de Operações</small></span>
+  {% if usuario %}
+  <span class="sessao">
+    <span>{{ usuario.nome }} ({{ usuario.login }} · {{ usuario.perfil }})</span>
+    <form method="post" action="{% url 'contas:logout' %}">{% csrf_token %}<button type="submit" class="link">Sair</button></form>
+  </span>
+  {% endif %}
+</header>
+{% if usuario %}
+<nav class="menu" aria-label="Menu principal">
+  {% if usuario.perfil != 'prestador' %}
+  <a href="{% url 'inicio' %}">Início</a>
+  <a href="{% url 'cadastro:buscar' %}">Moradores</a>
+  <a href="{% url 'chamados:novo' %}">Abrir chamado</a>
+  {% endif %}
+  <a href="{% url 'chamados:lista' %}">Chamados</a>
+  {% if usuario.perfil != 'prestador' %}<a href="{% url 'reservas:inicio' %}">Reservas</a>{% endif %}
+  {% if usuario.perfil == 'gestor' %}<a href="{% url 'relatorios:mensal' %}">Relatório mensal</a>{% endif %}
+</nav>
+{% endif %}
+<main id="conteudo" tabindex="-1">
+{% if messages %}<ul class="mensagens" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+{% if erro %}<div class="alerta erro" role="alert">{{ erro }}</div>{% endif %}
+{% block conteudo %}{% endblock %}
+</main>
+<footer>CondoAdmin v3.2 (2014) · uso interno · sessão expira após 30 minutos sem atividade</footer>
+<script src="{% static 'js/legado.js' %}" defer></script>
+</body>
+</html>

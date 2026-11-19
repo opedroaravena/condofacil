@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Tokens da API{% endblock %}
+{% block conteudo %}
+<h1>Tokens da API</h1>
+{% if token_novo %}
+<section class="cartao destaque" role="status">
+  <h2>Token criado</h2>
+  <p>Copie agora: <strong>ele não será exibido novamente</strong>.</p>
+  <pre class="token mono" id="token-novo">{{ token_novo }}</pre>
+</section>
+{% endif %}
+{% if erro %}<div class="alerta erro" role="alert">{{ erro }}</div>{% endif %}
+
+<section class="cartao">
+  <h2>Novo token</h2>
+  <form method="post" action="/supervisor/tokens">
+    <input type="hidden" name="csrf_token" value="{{ sessao.csrf }}">
+    <div class="grade">
+      <label>Nome <input name="nome" required minlength="3" maxlength="80" placeholder="integração URA"></label>
+      <label>Atendente responsável (assina as interações)
+        <select name="atendente_id">
+          <option value="">— nenhum (somente leitura) —</option>
+          {% for a in atendentes %}<option value="{{ a.id }}">{{ a.nome }}{% if a.papel == 'supervisor' %} (supervisor){% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Validade em dias <span class="sutil">(vazio = sem expiração)</span>
+        <input name="validade_dias" type="number" min="1" max="730" placeholder="90">
+      </label>
+    </div>
+    <fieldset class="escopos">
+      <legend>Escopos</legend>
+      {% for e in escopos %}<label class="check"><input type="checkbox" name="escopos" value="{{ e }}"> <span class="mono">{{ e }}</span></label>{% endfor %}
+    </fieldset>
+    <button class="botao primario" type="submit">Criar token</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Tokens existentes</h2>
+  <div class="tabela-rolagem">
+  <table>
+    <thead><tr><th>Nome</th><th>Prefixo</th><th>Escopos</th><th>Atendente</th><th>Criado</th><th>Expira</th><th>Último uso</th><th>Situação</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tokens %}
+      <tr class="{% if t.revogado_em or t.expirado %}inativo{% endif %}">
+        <td>{{ t.nome }}</td>
+        <td class="mono">cfk_{{ t.prefixo }}_…</td>
+        <td>{% for e in t.escopos %}<span class="etiqueta mono">{{ e }}</span> {% endfor %}</td>
+        <td>{{ t.atendente_nome or '—' }}</td>
+        <td>{{ t.criado_em|dt }}</td>
+        <td>{{ t.expira_em|dt if t.expira_em else 'nunca' }}</td>
+        <td>{{ t.ultimo_uso_em|dt if t.ultimo_uso_em else '—' }}</td>
+        <td>{% if t.revogado_em %}revogado{% elif t.expirado %}expirado{% else %}ativo{% endif %}</td>
+        <td>
+          {% if not t.revogado_em %}
+          <form method="post" action="/supervisor/tokens/{{ t.id }}/revogar" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ sessao.csrf }}">
+            <button class="botao perigo pequeno" type="submit">Revogar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="sutil">Nenhum token.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

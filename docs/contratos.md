@@ -37,10 +37,16 @@ A outbox de condoadmin e crm é lida pelo papel `outbox_relay`.
 
 ## Hash de senha
 
-- CondoAdmin (`usuarios.senha_hash`): formato do `Argon2PasswordHasher` do Django,
-  `argon2$argon2id$v=19$m=102400,t=2,p=8$<salt>$<hash>`, ou seja, `"argon2" + argon2.PasswordHasher(time_cost=2, memory_cost=102400, parallelism=8).hash(senha)`.
-- CRM (`atendentes.senha_hash`): string PHC do argon2-cffi (`$argon2id$v=19$...`),
-  com os parâmetros padrão de `argon2.PasswordHasher()`.
+**Parâmetros únicos nos dois sistemas: argon2id, m=19456 KiB (19 MiB), t=2, p=1**
+(recomendação OWASP). Os padrões das bibliotecas (64 a 100 MiB por verificação) estouram
+os containers de 128 a 224 MB. Hashes com parâmetros antigos são refeitos no login.
+
+- CondoAdmin (`usuarios.senha_hash`): formato do Django,
+  `argon2$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`, ou seja,
+  `"argon2" + argon2.PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1).hash(senha)`.
+  Na app, use uma subclasse de `Argon2PasswordHasher` com esses atributos, no topo de `PASSWORD_HASHERS`.
+- CRM (`atendentes.senha_hash`): string PHC do argon2-cffi (`$argon2id$v=19$m=19456,t=2,p=1$...`),
+  com `argon2.PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)`.
 
 ## TOTP (CondoAdmin, perfil gestor)
 

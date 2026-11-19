@@ -23,4 +23,25 @@ ERP interno da administradora, "construído em 2014". É server-side rendered, *
 
 ## Status
 
-Até agora só existe o schema (`sql/`). O código entra nas etapas 1–4 de [docs/plano.md](../docs/plano.md).
+Etapas 1–4 implementadas (Django 5.2, sem `django.contrib.auth`/contenttypes: autenticação
+própria sobre `usuarios`, sessão em banco via `sql/004_django_sessao.sql`).
+
+```bash
+uv venv --python 3.12 .venv && VIRTUAL_ENV=.venv uv pip install -e '.[dev]'
+DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/pytest      # cria/derruba test_ca_pytest_<pid>
+scripts/criar_banco_teste.sh test_ca_demo                          # banco de teste com o schema
+DATABASE_URL=postgres://condoadmin_app:dev@localhost:54329/test_ca_demo SECRET_KEY=x \
+  TOTP_ENCRYPTION_KEY=<fernet> OTEL_SDK_DISABLED=true .venv/bin/python scripts/popular_demo.py
+```
+
+Notas de implementação:
+
+- `sql/005_totp_secret_fernet.sql` alarga `usuarios.totp_secret` (um token Fernet tem 140
+  caracteres; não cabe em `varchar(64)`).
+- Senhas: `contas.hashers.Argon2CondoFacilHasher` (m=19456, t=2, p=1); hashes antigos são
+  refeitos no login.
+- 2ª via: campo livre Itaú carteira 109 (`financeiro/febraban.py`); linha digitável e código de
+  barras da 2ª via são recalculados de forma determinística (não há colunas para eles em
+  `boleto_emissoes`). Novo vencimento sugerido: hoje + 3 dias, no próximo dia útil (sem feriados).
+- PDF: WeasyPrint num processo descartável (`condoadmin/pdf_worker.py`), um por container, para
+  o worker não reter ~80 MB. `PDF_EM_SUBPROCESSO=false` volta ao import preguiçoso no worker.

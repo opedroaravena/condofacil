@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load legado %}
+{% block titulo %}Verificação em duas etapas{% endblock %}
+{% block conteudo %}
+<div class="caixa-login">
+<h1>Verificação em duas etapas</h1>
+<p>Digite o código de 6 dígitos do aplicativo autenticador.</p>
+<form method="post" novalidate>{% csrf_token %}
+  {% campo form.codigo %}
+  <div class="acoes"><button type="submit" class="primario">Verificar</button> <a class="botao" href="{% url 'contas:login' %}">Cancelar</a></div>
+</form>
+</div>
+{% endblock %}
