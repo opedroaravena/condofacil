@@ -34,7 +34,7 @@ sysctl --system >/dev/null
 # --- 2. Pacotes e Docker (repositório oficial) -------------------------------
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
-apt-get install -y ca-certificates curl git gnupg unzip jq cron
+apt-get install -y ca-certificates curl git gnupg unzip jq cron make
 install -m 0755 -d /etc/apt/keyrings
 if [ ! -f /etc/apt/keyrings/docker.asc ]; then
   curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
