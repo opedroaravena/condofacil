@@ -23,6 +23,7 @@ receivers:
 
   docker_stats:
     endpoint: tcp://docker-proxy:2375
+    api_version: "1.44"   # Docker 29 recusa a 1.25 padrão do receiver
     collection_interval: 30s
     timeout: 10s
 
