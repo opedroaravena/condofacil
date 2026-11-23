@@ -296,7 +296,7 @@ services:
       DATABASE_URL: postgres://condoadmin_app:${CONDOADMIN_DB_PASSWORD}@postgres:5432/condoadmin
       SECRET_KEY: ${CONDOADMIN_SECRET_KEY:?}
       TOTP_ENCRYPTION_KEY: ${CONDOADMIN_TOTP_KEY:?}
-      ALLOWED_HOSTS: admin.${BASE_DOMAIN}
+      ALLOWED_HOSTS: admin.${BASE_DOMAIN},127.0.0.1   # 127.0.0.1 = healthcheck interno
       CSRF_TRUSTED_ORIGINS: https://admin.${BASE_DOMAIN}
       GUNICORN_CMD_ARGS: --workers 2 --threads 2 --max-requests 500 --max-requests-jitter 50 --timeout 30
     volumes:
