@@ -13,7 +13,7 @@ CREATE ROLE outbox_relay    LOGIN PASSWORD '${RELAY_DB_PASSWORD}'      CONNECTIO
 CREATE ROLE analytics_writer LOGIN PASSWORD '${ANALYTICS_DB_PASSWORD}' CONNECTION LIMIT 4;
 CREATE ROLE grafana_ro      LOGIN PASSWORD '${GRAFANA_DB_PASSWORD}'    CONNECTION LIMIT 5;
 -- Receiver postgresql do OTel Collector (estatísticas, sem acesso a dados)
-CREATE ROLE otel_monitor    LOGIN PASSWORD '${OTEL_DB_PASSWORD}'       CONNECTION LIMIT 3 IN ROLE pg_monitor;
+CREATE ROLE otel_monitor    LOGIN PASSWORD '${OTEL_DB_PASSWORD}'       CONNECTION LIMIT 6 IN ROLE pg_monitor;
 
 CREATE DATABASE condoadmin;
 CREATE DATABASE crm;

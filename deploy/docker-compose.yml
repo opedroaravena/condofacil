@@ -207,7 +207,7 @@ services:
   otel-collector:
     <<: *restart
     image: otel/opentelemetry-collector-contrib:0.111.0
-    mem_limit: 128m
+    mem_limit: 192m
     command: ["--config=/etc/otelcol/config.yaml"]
     environment:
       OTEL_DB_PASSWORD: ${OTEL_DB_PASSWORD:?}

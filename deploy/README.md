@@ -10,7 +10,7 @@
 | kafka-init | (mesma) | one-shot | 256M | — |
 | volume-init | busybox | one-shot | 16M | — |
 | docker-proxy | tecnativa/docker-socket-proxy | — | 24M | 8M |
-| otel-collector | otel/opentelemetry-collector-contrib:0.111.0 | — | 128M | 70M |
+| otel-collector | otel/opentelemetry-collector-contrib:0.111.0 | — | 192M | 70M (picos de ~150M em backfill) |
 | prometheus | prom/prometheus:v2.55.1 | — | 192M | 110M |
 | loki | grafana/loki:3.2.1 | — | 192M | 90M |
 | tempo | grafana/tempo:2.6.1 | — | 160M | 80M |
