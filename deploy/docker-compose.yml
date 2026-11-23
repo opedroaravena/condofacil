@@ -366,6 +366,7 @@ services:
 
   # ---------------------------------------------------------------- jobs (sob demanda)
   seed:
+    user: "${SEED_UID:-1000}"   # dono de ../seed na EC2 (ubuntu), para gravar .credenciais
     # make seed / make backfill — roda como superusuário (desliga triggers durante a carga)
     profiles: [seed]
     build: ../seed

@@ -104,11 +104,15 @@ class Senhas:
         conteudo = (f"# Credenciais dos usuários de teste geradas pelo seed em {datetime.now():%Y-%m-%d %H:%M}.\n"
                     "# login\tsenha\tperfil/sistemas. Guarde num cofre (SSM) e apague este arquivo.\n"
                     + "\n".join(existentes[k] for k in sorted(existentes)) + "\n")
-        fd = os.open(ARQUIVO, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(conteudo)
-        os.chmod(ARQUIVO, 0o600)
-        print("\n=== Senhas geradas (exibidas só agora; cópia em %s, modo 600) ===" % ARQUIVO)
+        # Imprime antes de gravar: se o arquivo falhar, as senhas (já com hash no banco) não se perdem.
+        print("\n=== Senhas geradas (exibidas só agora) ===")
         for login in sorted(self.geradas):
-            print(f"  {login:<12} {self.geradas[login]}   ({perfis.get(login, '')})")
-        print()
+            print(f"  {login:<12} {self.geradas[login]}   ({perfis.get(login, '')})", flush=True)
+        try:
+            fd = os.open(ARQUIVO, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(conteudo)
+            os.chmod(ARQUIVO, 0o600)
+            print(f"cópia em {ARQUIVO} (modo 600)\n")
+        except OSError as e:
+            print(f"AVISO: não consegui gravar {ARQUIVO} ({e}); guarde as senhas acima.\n")
