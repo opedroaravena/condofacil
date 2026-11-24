@@ -46,7 +46,7 @@
         "query": "telefone,whatsapp,email",
         "multi": true,
         "includeAll": true,
-        "allValue": "__all",
+        "allValue": "'__all'",
         "current": {
           "selected": true,
           "text": [
@@ -73,7 +73,7 @@
         "refresh": 1,
         "multi": true,
         "includeAll": true,
-        "allValue": "__all",
+        "allValue": "'__all'",
         "current": {
           "selected": true,
           "text": [

@@ -52,7 +52,7 @@
         "refresh": 1,
         "multi": true,
         "includeAll": true,
-        "allValue": "__all",
+        "allValue": "'__all'",
         "current": {
           "selected": true,
           "text": [
@@ -75,7 +75,7 @@
         "query": "urgente,alta,media,baixa",
         "multi": true,
         "includeAll": true,
-        "allValue": "__all",
+        "allValue": "'__all'",
         "current": {
           "selected": true,
           "text": [
