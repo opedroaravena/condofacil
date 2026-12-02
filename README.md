@@ -1,4 +1,4 @@
-# CondoFácil — sistemas internos de uma administradora de condomínios
+# CondoFácil - sistemas internos de uma administradora de condomínios
 
 Administradora fictícia com 40 condomínios, ~3.000 unidades e ~4.500 moradores. A empresa cresceu aos poucos e por isso tem:
 
